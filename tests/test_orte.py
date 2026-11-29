@@ -96,3 +96,15 @@ def test_verbindung_merkt_sich_orte():
     w = Verbindung.aus_dict(v.als_dict())
     assert w.ziel_ort == "eberstadt" and w.start_ort == "campus"
     assert w.wie(w.teile).ziel == "eberstadt"
+
+
+def test_freier_tag_nach_eberstadt_ohne_campus():
+    """29.11. (Sonntag): an 08:00 nach Eberstadt, keine Rückfahrt -> Plan statt Warnung."""
+    so = date(2026, 11, 29)
+    w = {"anpassungen": {so.isoformat(): {"an": "08:00", "rueck_ab": None, "hin_nach": "eberstadt", "campus": None}}}
+    t = wuensche.tag(so, w, {})
+    assert not t.frei and not t.warnungen and t.hin_nach == "eberstadt"
+    # Zum Campus braucht es weiter einen Campus
+    w["anpassungen"][so.isoformat()].pop("hin_nach")
+    t = wuensche.tag(so, w, {})
+    assert t.frei and "Campus" in t.warnungen[0]

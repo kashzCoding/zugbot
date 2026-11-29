@@ -265,9 +265,12 @@ def tag(d: date, w: Optional[dict] = None, plan: Optional[dict] = None) -> Tag:
     nur_eigene = bool(config.einstellungen()["rueckweg"].get("nur_mit_eigener_zeit"))
     if t.frei:
         campus = a.get("campus")
-        # Ohne Campus-Ziel (z. B. Gelnhausen -> Eberstadt) reicht der Campus als Platzhalter
-        if not campus and "campus" not in (a.get("hin_nach") or "campus", a.get("rueck_von") or "campus",
-                                           a.get("rueck_nach")):
+        # Ohne Campus-Ziel (z. B. Gelnhausen -> Eberstadt) reicht der Campus als Platzhalter.
+        # Die Rückfahrt zählt nur, wenn sie auch geplant wird (mit Zeit, oder ohne "nur mit eigener Zeit").
+        rueck_geplant = bool(rueck or heim or not nur_eigene)
+        orte = (a.get("hin_nach") or "campus",) + \
+            ((a.get("rueck_von") or "campus", a.get("rueck_nach")) if rueck_geplant else ())
+        if not campus and "campus" not in orte:
             campus = next(iter(config.einstellungen()["campus"]))
         beginn = an or los
         if not (beginn and campus and (rueck or heim or nur_eigene)):
