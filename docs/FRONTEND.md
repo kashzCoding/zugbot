@@ -2,7 +2,8 @@
 
 Dieses Dokument beschreibt die Web-App (das „Dashboard“) so genau, dass jemand
 ohne Vorwissen das Design überarbeiten kann, ohne Funktionen kaputtzumachen.
-Stand: Commit `33d08b7` (30.11.2026).
+Stand: Redesign „Offline-Orange“ (Commit `d81551c`, 30.11.2026).
+Die Vorlagen dazu liegen in `docs/redesign/` (Entwürfe, Prompt, Logo-Dateien).
 
 ---
 
@@ -53,49 +54,65 @@ Kommentare. Bitte beibehalten.
 
 ---
 
-## 3. Aktuelles Design („C Fokus“)
+## 3. Aktuelles Design („Offline-Orange“)
+
+### Bedeutung der Farben
+**Orange = deins oder Aktion, Gelb = achte darauf, Grün = gut.**
+Tram und Bus haben eine eigene, neutrale Farbe (fast schwarz bzw. creme).
+Die Bedeutungen dürfen sich nie vermischen: Ein pünktlicher Zug sieht nie
+gelb aus, eine Warnung nie orange. Auf Orange und Gelb steht immer **dunkle
+Schrift** (`#121110`), Weiß hätte zu wenig Kontrast.
 
 ### Farben (CSS-Variablen auf `:root`)
 
 | Token | Hell | Dunkel | Wofür |
 |---|---|---|---|
-| `--bg` | `#e9ecf1` | `#0f1116` | Seitenhintergrund (hellgrau) |
-| `--karte` | `#ffffff` | `#1a1d24` | Karten |
-| `--text` | `#1b1f27` | `#eceef3` | |
-| `--grau` | `#5b6270` | `#a3aab7` | Nebentext |
-| `--chip` | `#f1f3f6` | `#262a33` | Chips, Eingabefelder |
-| `--linie` | `#e3e6ec` | `#2e333d` | Trennlinien, Rahmen |
-| `--akzent` | `#3a2fd6` | gleich | **Markenfarbe Indigo-Blau.** Kopfkarte, Primärknöpfe, aktive Reiter, Zug-Abschnitte im Zeitstrahl |
-| `--akzent-hell` | `#d6d3ff` | gleich | Text auf Blau |
-| `--akzent-flaeche` | `#ebe9fd` | `#2b2763` | Campus-Chip, „Wird überwacht“ |
-| `--akzent-text` | `#3a2fd6` | `#b4aeff` | Links, Akzent als Schrift |
-| `--orange` | `#ffb547` | gleich | **Zweite Farbe.** Tram/Bus im Zeitstrahl, Gleis-Marke, Verspätung auf Blau. **Nur auf Blau oder als Fläche/Linie**, nie als Text auf Weiß |
-| `--orange-text` | `#9a5800` | `#ffb547` | Warnungen als Text (Verspätung, knapp) |
-| `--orange-flaeche` | `#fff4e0` | `#3a2c12` | Störungsbox, Tram-Box |
-| `--gruen` / `--gruen-flaeche` | `#1a7f37` / `#e6f4ea` | `#5ad17e` / `#15301e` | „pünktlich“, „Empfohlen“, „früher“ |
-| `--punkt` | `#22c55e` | | Live-Punkt oben rechts |
-| `--radius` | `16px` | | Karten |
+| `--bg` | `#f1ede3` | `#121110` | Seitenhintergrund |
+| `--karte` | `#fbf9f4` | `#1c1a18` | Karten (`--flaeche` ist ein Alias) |
+| `--linie` | `#ddd6c8` | `#2e2a26` | Trennlinien, Kartenrand |
+| `--text` | `#121110` | `#f1ede3` | |
+| `--grau` | `#5f5a52` | `#aaa398` | Nebentext |
+| `--chip` | `#e5dfd2` | `#262320` | Chips, Eingabefelder, Reiterleiste |
+| `--deins` | `#ff6a2b` | gleich | **Deins, Aktion:** Primärknöpfe, aktiver Reiter, gewählter Zeit-Chip, deine Tram, Gleis-Chip, Zug-Linie im Zeitstrahl und Mini-Balken |
+| `--auf-deins` | `#121110` | gleich | Schrift auf Orange |
+| `--deins-text` | `#aa3a0b` | `#ff8d5c` | Orange als Schrift: Links, „Nehme ich“ |
+| `--deins-flaeche` | `#fde3d6` | `#3a2016` | Campus-Chip, „Wird überwacht“ |
+| `--achtung` | `#ffd23f` | gleich | **Warnung als Fläche:** Marken „+4“ und „knapp“ im Stapel, verspätete Segmente, Gleis-Chip bei Gleiswechsel |
+| `--achtung-text` | `#7a5c00` | `#ffd23f` | Warnung als Schrift: verspätete Zeiten, „Umstieg knapp“, wichtige Meldungen |
+| `--achtung-flaeche` / `--achtung-rand` | `#fdf3c4` / `#efd77a` | `#2b2509` / `#4a3f10` | Störungsbox, Alternativen-Box |
+| `--gut` / `--gut-flaeche` | `#17702f` / `#e3f1e5` | `#6fd39a` / `#15301f` | „pünktlich“, „Empfohlen“, „früher“ |
+| `--tram` | `#121110` | `#f1ede3` | Tram/Bus-Linie im Zeitstrahl und Mini-Balken |
+| `--tram-flaeche` | `#ebe5d9` | `#25221e` | Tram-Box |
+| `--k1` / `--k2` / `--k-tram` | `#ff6a2b` / `#e8591c` / `#121110` | `#ff6a2b` / `#d9531b` / `#f1ede3` | Stapelkarten: Zug, jeder zweite Zug etwas dunkler, Tram/Bus |
+| `--kachel*` | | | Gleis-/Linienkachel auf den Stapelkarten |
+| `--punkt` | `#22c55e` | gleich | Live-Punkt, Überwachungspunkt |
+| `--radius` | `18px` | | Karten (Stapelkarten 24px) |
 
-- Die Kontraste sind geprüft: WCAG AA, Text mindestens 4,5:1.
+- Die Kontraste sind geprüft: WCAG AA, Text mindestens 4,5:1. Zwei Werte
+  sind deshalb etwas dunkler als im Entwurf: `--gut` hell (`#17702f` statt
+  `#1a7f37`) und `--deins-text` hell (`#aa3a0b` statt `#b23d0c`).
 - Dunkelmodus kommt nur über `prefers-color-scheme`. Es gibt keinen Umschalter.
 
 ### Logo
-Ein blaues abgerundetes Quadrat. Eine weiße Linie zeigt den Pendelweg grob
-nach der echten Lage: Gelnhausen (Ring oben rechts) → Frankfurt (kleiner Ring)
-→ Darmstadt (oranger Punkt). Siehe `logo.svg`.
+Die Zugfront auf orangem, abgerundetem Quadrat: dunkler Wagenkasten, cremefarbene
+Scheibe, gelbe Lichter, Schienen. Die Dateien `logo.svg`, `favicon-32.png` und
+`apple-touch-icon.png` kommen fertig aus `docs/redesign/`. Bitte nicht selbst
+neu zeichnen.
 
 ### Typografie
 - Figtree, `font-variant-numeric: tabular-nums` überall, damit Uhrzeiten
   sauber untereinander stehen.
-- Große Zahl in der Kopfkarte: 42px/800. Kartentitel: 16px/700.
-  Nebentext: 13px grau.
+- Große Zeile „Los in 23 min“: 30px/800. Abfahrt auf der Stapelkarte: 40px/800.
+  Kartentitel: 16px/700. Nebentext: 13px grau.
 
 ### Layout
 - Spalte mit maximal 440px, 16px Rand und `env(safe-area-inset-*)` für die
   iPhone-Notch.
 - **Ab 880px** werden Heute und Morgen nebeneinander gezeigt (zwei Spalten,
-  max. 900px). Die Reiter verschwinden dann.
-- Alles sind Karten (`.karte`) auf grauem Grund, Abstand 12px.
+  max. 900px). Die Reiter verschwinden dann. Die Kopfkarte bleibt 440px
+  breit, damit der Stapel nicht auseinandergezogen wird.
+- Alles sind Karten (`.karte`, mit 1px Rand) auf dem Seitenhintergrund,
+  Abstand 12px.
 
 ---
 
@@ -103,21 +120,24 @@ nach der echten Lage: Gelnhausen (Ring oben rechts) → Frankfurt (kleiner Ring)
 
 ```
 ┌ Kopf: [Logo] Montag, 30. November         ● Live · geprüft 07:12 ┐
-│ (Störungsbox, nur bei Problemen, orange)                         │
-│ ┌ KOPFKARTE (blau) ────────────────────────────────────────────┐ │
-│ │ Heute · Hinfahrt, Lichtwiese                                 │ │
-│ │ Los in 23 min                                   (42px, fett)  │ │
-│ │ 06:37 ab Gelnhausen [Gl. 2] an 08:12                         │ │
-│ │ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬ ▬▬▬▬▬▬▬▬ ▬▬▬  (Balken je Abschnitt)       │ │
-│ │ RE 50          RB 82     Tram                                │ │
-│ │ [Anschluss nicht bekommen? RB 82 07:56   (RB 82 nehmen)]     │ │
+│ (Störungsbox, nur bei Problemen, gelb)                           │
+│ Los in 23 min                          an 08:12 · Lichtwiese     │
+│ ┌ STAPEL ──────────────────────────────────────────────────────┐ │
+│ │ [RE 50] (+4)                                  Schritt 1 von 3 │ │
+│ │                                                              │ │
+│ │ Gelnhausen                                          ┌──────┐ │ │
+│ │ 06:37                                               │GLEIS │ │ │
+│ │ → Frankfurt Hbf · an 07:09                          │  2   │ │ │
 │ └──────────────────────────────────────────────────────────────┘ │
+│   └ RB 82 … (dahinter, 46px tiefer, 5 % kleiner) ──────────────┘  │
+│     └ Tram 3 … (dahinter, dunkel bzw. creme) ─────────────────┘   │
+│ [Anschluss nicht bekommen? RB 82 07:56   (RB 82 nehmen)]  gelbe Box│
 │ [   Heute Mo    |   Morgen Di   ]   ← Reiter, sticky              │
 │ (Zeiten anpassen, nur wenn geöffnet)                             │
 │ ┌ Stundenplan                         (Lichtwiese) ┐             │
-│ │ 📍 08:00 Mathe III, L1|01 K02                    │             │
-│ │ 🕑 Zeiten nach Stundenplan · ändern              │             │
-│ │ 🔔 Push um 06:07                                 │             │
+│ │ (Ort) 08:00 Mathe III, L1|01 K02                 │             │
+│ │ (Uhr) Zeiten nach Stundenplan · ändern           │             │
+│ │ (Glocke) Push um 06:07                           │             │
 │ └──────────────────────────────────────────────────┘             │
 │ ┌ Hinfahrt                            3 Optionen ┐               │
 │ │ [06:07 an 07:50] [06:37 ●] [07:07 +4]  ← Zeit-Chips            │
@@ -132,7 +152,7 @@ nach der echten Lage: Gelnhausen (Ring oben rechts) → Frankfurt (kleiner Ring)
 │ │       ┌ Tram 2, 3 etwa alle 5 min ─────────┐    │               │
 │ │       │ [07:54 Tram 2][07:59 Tram 3] …     │ ← Tram-Box         │
 │ │       └────────────────────────────────────┘    │               │
-│ │       │ Tram 2 …  (orange Linie)                │               │
+│ │       │ Tram 2 …  (dunkle bzw. helle Linie)     │               │
 │ │ 08:12 ● TU-Lichtwiese/Campus                    │               │
 │ │ [Diese nehmen]                                  │               │
 │ │ ── Abfahrten Gelnhausen · Stand 06:10 ──        │               │
@@ -157,40 +177,58 @@ nach der echten Lage: Gelnhausen (Ring oben rechts) → Frankfurt (kleiner Ring)
     „Anzeigefehler, bitte neu laden“.
 
 ### 4.2 Störungsbox (`#stoerung`)
-Ein oranger Hinweis, nur bei Problemen. Beispiele: Selbsttest gescheitert,
+Ein gelber Hinweis (Warnung-Fläche), nur bei Problemen. Beispiele: Selbsttest gescheitert,
 oder „Bahndaten gerade nicht erreichbar“.
 
-### 4.3 Kopfkarte (`#akzent`, blau)
+### 4.3 Kopfkarte (`#akzent`, Kartenstapel)
 Das Wichtigste auf einen Blick. Sie wird alle 20 s lokal neu gezeichnet, damit
-der Countdown stimmt, ohne den Pi zu fragen. Es gibt drei Zustände:
+der Countdown stimmt, ohne den Pi zu fragen. Id und Klasse heißen aus
+historischen Gründen weiter `akzent`, weil Click-Handler und `zurFahrt` daran
+hängen.
 
-1. **Vor der Fahrt**
-   - Kleine Zeile: „Heute · Hinfahrt, Lichtwiese“.
-   - Große Zeile: „Los in 23 min“, „Jetzt los“ oder „Los um 16:20“
-     (ab 3 h vorher).
-   - Darunter: Abfahrt, Gleis als orange Marke und Ankunft.
-2. **Unterwegs** (`kopf.unterwegs`)
-   - Große Zeile: „In 4 min“.
-   - Dazu nur der **nächste Schritt** (`kopf.schritt`), zum Beispiel
-     „Umstieg Frankfurt Hbf“ mit „dann RB 82 07:20, 11 min Zeit“ und Gleis.
-3. **Leer** (`kopf.leer`): „Heute frei“, „Für heute erledigt“,
-   „Rückfahrt noch offen“ (antippbar) oder „Noch kein Plan“. Die kleine Zeile
-   zeigt dann die Fahrt von morgen.
+**Kopfzeile:** links groß „Los in 23 min“, „Jetzt los“ oder „Los um 16:20“
+(ab 3 h vorher), rechts klein „an 08:12 · Lichtwiese“ bzw. „zu Hause 17:48“.
 
-Unten in der Karte:
-- **Balken:** ein Segment je Fahrzeug, die Breite entspricht der Fahrzeit.
-  Verspätete Segmente sind orange.
-- **Beschriftung** darunter: „RE 50 +4“.
-- **Alternativen** (`kopf.alternativen`): helle Zeilen mit Knopf, zum Beispiel
-  „Anschluss nicht bekommen? RB 82 07:56“ mit (RB 82 nehmen) oder
-  „RB 68 08:10 doch bekommen?“ mit (Ja, bin drin).
+**Stapel:** eine Karte je Fahrzeug aus `kopf.stapel` (siehe Abschnitt 6).
+- Jede Karte zeigt Linie (umrandet), Schritt-Text („Schritt 1 von 3“ bzw.
+  „11 min Umstieg“), Abfahrtsort, Abfahrt groß, „→ Ziel · an hh:mm“ und
+  rechts eine Kachel mit Gleis („GLEIS 2“) bzw. bei Tram/Bus der
+  Liniennummer („LINIE 3“). Ohne bekanntes Gleis fehlt die Kachel.
+- Zug-Karten sind orange (jede zweite etwas dunkler, damit man den Stapel
+  sieht), Tram/Bus-Karten fast schwarz (hell) bzw. creme (dunkel).
+- Gelbe Marken: „+4“ bzw. „fällt aus“ an der verspäteten Karte, „knapp“ an
+  der Karte, die man nach einem knappen Umstieg erreichen muss.
+- Die Karten liegen absolut übereinander: jede weitere 46px tiefer und 5 %
+  kleiner, 220px hoch, Radius 24px.
+- **Antippen** (`data-stapel`, `stapelTipp`): die vordere Karte springt zur
+  Fahrtkarte (`zurFahrt`), eine hintere gleitet nach vorn (0,45 s, bei
+  `prefers-reduced-motion` sofort). Dafür wird nur `transform` an den
+  vorhandenen Elementen gesetzt, nicht neu gezeichnet. Welche Karte vorn
+  liegt, merkt sich `stapelVorn` je Fahrt, damit das 20-s-Neuzeichnen sie
+  nicht zurückspringen lässt. Beim Neuladen der Seite geht das verloren.
 
-Ein Tipp auf die Karte (nicht auf einen Knopf) springt zur passenden
-Fahrtkarte und klappt sie auf (`zurFahrt`).
+**Unterwegs** (`kopf.unterwegs`): Große Zeile „In 4 min“, darunter der nächste
+Schritt (`kopf.schritt`) als Textzeile. Abschnitte mit `an_iso` in der
+Vergangenheit fallen aus dem Stapel. Vorn liegt das nächste Fahrzeug, in das
+man einsteigt; das, in dem man sitzt, rückt nach hinten.
+
+**Leer** (`kopf.leer`): keine Stapelkarten, sondern eine ruhige Karte in
+Kartenfarbe mit „Heute frei“, „Für heute erledigt“, „Rückfahrt noch offen“
+(antippbar über `#akzent[data-sprung]`) oder „Noch kein Plan“ und darunter
+die Fahrt von morgen.
+
+**Alternativen** (`kopf.alternativen`) stehen unter dem Stapel in einer gelben
+Box (Warnung-Fläche mit Rand), zum Beispiel „Anschluss nicht bekommen?
+RB 82 07:56“ mit (RB 82 nehmen) in Orange, oder „RB 68 08:10 doch bekommen?“
+mit (Ja, bin drin).
+
+Der frühere Segment-Balken der Kopfkarte ist entfallen; der Stapel zeigt
+dieselbe Information. Der Mini-Balken in der Fahrtkarte bleibt.
 
 ### 4.4 Reiter Heute/Morgen (`#reiter`)
-- Eine Pillen-Leiste, `position: sticky` mit Schatten.
-- Der aktive Reiter ist blau. Unter dem Namen steht klein der Wochentag.
+- Eine Leiste in Chip-Farbe, `position: sticky` mit Schatten.
+- Der aktive Reiter ist orange mit dunkler Schrift. Unter dem Namen steht
+  klein der Wochentag.
 - Läuft heute gerade eine Fahrt oder steht sie in den nächsten 3 h an, springt
   die Seite beim ersten Laden auf Heute. Abends startet sie auf Morgen
   (`start_tag`).
@@ -199,9 +237,11 @@ Fahrtkarte und klappt sie auf (`zurFahrt`).
 ### 4.5 Tag (`.tag`): Infokarte und Fahrtkarten
 
 **Infokarte**, je nach Tag:
-- **Unitag:** „Stundenplan“ mit Campus-Chip, erster Termin (📍), Zeile
-  „Zeiten nach Stundenplan · ändern“ bzw. „Eigene Zeit: … · ändern“ (🕑),
-  Push-Zeit (🔔) und Warnungen (⚠).
+- **Unitag:** „Stundenplan“ mit Campus-Chip, erster Termin (Ort-Icon), Zeile
+  „Zeiten nach Stundenplan · ändern“ bzw. „Eigene Zeit: … · ändern“
+  (Uhr-Icon), Push-Zeit (Glocke) und Warnungen (Dreieck in Warnung-Schrift).
+  Die Icons sind Inline-SVGs in `ICON` (Strich 2, grau), keine Emojis, weil
+  Emojis auf jedem Gerät anders aussehen.
 - **Freier Tag:** großes „frei“, Grund, eventuell eigene Zeit, Link
   „Trotzdem hin? Zeiten anpassen“.
 - **Noch kein Plan:** ein Satz.
@@ -209,7 +249,7 @@ Fahrtkarte und klappt sie auf (`zurFahrt`).
 **Fahrtkarten**, je Richtung (Hin, Rück). Es gibt vier Formen:
 
 1. **Zugeklappt** (`zugeklappt`): eine Zeile als Knopf mit Titel,
-   „16:20 → 17:48“, Lage (zum Beispiel „+3 min“ in Orange) und rechts
+   „16:20 → 17:48“, Lage (zum Beispiel „+3 min“ in Warnung-Schrift) und rechts
    „Details“. Erledigte Fahrten werden blass (`.erledigt`) und rutschen nach
    unten.
    - **Warum:** Nur die *Hauptfahrt* (die nächste anstehende) kommt mit allen
@@ -218,15 +258,15 @@ Fahrtkarte und klappt sie auf (`zurFahrt`).
 2. **Ausführlich** (`fahrtKarte`):
    - **Zeit-Chips** (`.zchip`), eine Option je Abfahrt, mit Abfahrt groß und
      darunter „an 08:12“ oder die Lage.
-     - Der gewählte Chip ist blau (`aria-pressed`).
+     - Der gewählte Chip ist orange mit dunkler Schrift (`aria-pressed`).
      - Ein grüner Punkt oben rechts heißt: diese Fahrt wird überwacht.
      - Wischen über die Verbindung blättert eine Option weiter; am Desktop
        geht das mit den Pfeiltasten.
    - **Meta:** „an 08:12 · 1 h 35 min · 2 Umstiege“.
-   - **Marken:** „Wird überwacht“ (blau), „Wird übernommen …“,
-     „Empfohlen“ (grün), Warnungen (orange).
+   - **Marken:** „Wird überwacht“ (Orange-Fläche), „Wird übernommen …“,
+     „Empfohlen“ (grün), Warnungen (gelb).
    - Hinweis „Zeiten laut Fahrplan, Echtzeit ab 90 min vor der Abfahrt“.
-   - **Mini-Balken:** Zug blau, Tram orange, Verspätung dunkelorange.
+   - **Mini-Balken:** Zug orange, Tram/Bus in Tram-Farbe, Verspätung gelb.
    - **Zeitstrahl** (Abschnitt 4.6).
    - Knopf **„Diese nehmen“**, nur wenn die gezeigte Option nicht schon die
      überwachte ist.
@@ -241,36 +281,37 @@ Fahrtkarte und klappt sie auf (`zurFahrt`).
    - **Warum:** Die Rückfahrt plant der Bot erst, wenn der Nutzer eine Zeit
      nennt. Nach Stundenplan-Ende stimmte sie fast nie (Lernen, Treffen …),
      und Pushs zu einer falschen Rückfahrt nerven.
-4. **Keine Verbindung:** Titel und eine orange Störungsbox mit dem Grund.
+4. **Keine Verbindung:** Titel und eine gelbe Störungsbox mit dem Grund.
 
 ### 4.6 Zeitstrahl (`strahl`, `.strahl`)
 Ein Raster mit drei Spalten: `46px Zeit | 18px Schiene | Text`.
 - **Halte** (Kreise):
-  - Zeit links, rot-orange bei Verspätung, Plan-Zeit durchgestrichen
+  - Zeit links, in Warnung-Schrift bei Verspätung, Plan-Zeit durchgestrichen
     darunter.
-  - Rechts der Ort, Gleis-Chip (orange bei Gleiswechsel) und am Umstieg
-    „an 07:09 · 11 min Umstieg“ (orange, wenn knapp).
+  - Rechts der Ort, Gleis-Chip (orange, bei Gleiswechsel gelb) und am Umstieg
+    „an 07:09 · 11 min Umstieg“ (Warnung-Schrift, wenn knapp).
   - Das Ziel ist ein gefüllter Kreis.
 - **Fahrten** zwischen den Halten (senkrechte Linie):
-  - Linie fett, „Richtung …“, Status („pünktlich“ grün, „+4 min“ orange,
+  - Linie fett, „Richtung …“, Status („pünktlich“ grün, „+4 min“ gelb,
     „fällt aus“).
-  - Die Linie ist **blau für Züge** und **orange für Tram/Bus**
+  - Die Linie ist **orange für Züge** und in **Tram-Farbe für Tram/Bus**
     (`a.steig`). Die Farbe kommt über CSS-Variablen `--oben`, `--unten`,
     `--rand` und `--farbe`, die inline am Element gesetzt werden.
 
-### 4.7 Tram-Box (`stadtBox`, `.stadt`, orange Fläche)
+### 4.7 Tram-Box (`stadtBox`, `.stadt`, Tram-Fläche)
 Sie hängt im Zeitstrahl am Halt Darmstadt Hbf (hin) bzw. am Campus (zurück).
 - Überschrift „Tram 2, 3 etwa alle 5 min“ bzw. nach dem Nachladen
   „…: aktuell“.
 - Chips mit „07:54 Tram 2“:
-  - Deine Fahrt ist blau.
+  - Deine Fahrt ist orange.
   - **Antippbar** (`<button data-tram>`), wenn wählbar: nur im Plan, auf dem
     Standardweg, bis 20 min nach Abfahrt.
-  - Orange Schrift heißt „Umstieg knapp“, grau heißt „zu spät“ bzw.
+  - Warnung-Schrift heißt „Umstieg knapp“, grau heißt „zu spät“ bzw.
     „Zug schon weg“.
   - Angetippt bekommt der Chip einen Rahmen, und darunter erscheint der Knopf
     **„Tram 2 07:59 nehme ich“** mit Zusatz „an 08:17 · Umstieg knapp“.
-- Hinweiszeile: „Antippen, um eine andere zu nehmen · orange = …, grau = …“.
+- Hinweiszeile: „Antippen, um eine andere zu nehmen · gelb = …, grau = …“.
+  Dieser Text steht im JS (`stadtBox`), nicht im Server.
 - Link **„Weitere Trams laden“**: holt live über `api/trams` bis zu 10
   Fahrten ab der echten Zugankunft.
 - **Warum:** Am 24.11. war der Regionalzug verspätet, und der Nutzer ist
@@ -281,8 +322,8 @@ Sie hängt im Zeitstrahl am Halt Darmstadt Hbf (hin) bzw. am Campus (zurück).
 ### 4.8 Abfahrtstafel (`tafelHtml`, `.tafel`)
 - Das sind Züge am Startbahnhof aus der DB-Echtzeit. Gezeigt werden zuerst
   4 Zeilen, dann „3 weitere Züge“ bzw. „Weniger“.
-- Jede Zeile zeigt Zeit (Verspätung orange, Plan durchgestrichen), Linie,
-  Gleis (orange bei Wechsel), „knapp“, Endhalt kurz und in Zeile 2 „an 08:30“
+- Jede Zeile zeigt Zeit (Verspätung in Warnung-Schrift, Plan durchgestrichen),
+  Linie, Gleis (Warnung-Schrift bei Wechsel), „knapp“, Endhalt kurz und in Zeile 2 „an 08:30“
   (Ankunft am Ziel) mit Vergleich „18 min später“ oder „4 min früher“ in Grün.
 - Rechts steht der Knopf „Nehme ich“, oder „fällt aus“.
 - Der eigene Zug erscheint nur als graue Zeile mit dem Chip „dein Zug“, weil
@@ -295,10 +336,10 @@ Er öffnet sich direkt unter den Reitern über „ändern“, „Trotzdem hin?�
 „Zeiten für andere Tage anpassen“. Rechts oben steht „Schließen“.
 
 - **Fortschritt** (`.wz-stand`): vier Balken mit Beschriftung
-  Tag · Hinfahrt · Rückfahrt · Prüfen. Erledigte und aktive Balken sind blau.
+  Tag · Hinfahrt · Rückfahrt · Prüfen. Erledigte und aktive Balken sind orange.
   Frühere Schritte lassen sich antippen.
 - **Schritt 0, Tag:** ein Raster mit 8 Tagen (Heute, Morgen, „Mi 2.12.“ …),
-  darunter die Stundenplanzeit, „frei“ oder „eigene Zeit“. Ein blauer Punkt
+  darunter die Stundenplanzeit, „frei“ oder „eigene Zeit“. Ein oranger Punkt
   heißt, dass es schon eigene Zeiten gibt. Ein Tipp geht direkt zu Schritt 1.
 - **Schritt 1, Hinfahrt:**
   - Große Wahlknöpfe mit Untertitel: *Wie Stundenplan* (an freien Tagen
@@ -316,9 +357,9 @@ Er öffnet sich direkt unter den Reitern über „ändern“, „Trotzdem hin?�
     „Weiteren Tag anpassen“.
   - Hat der Tag schon eigene Zeiten, gibt es auch
     „Tag wieder nach Stundenplan“.
-- **Fuß:** „Zurück“ (grau) und „Weiter“ bzw. „Speichern“ (blau, breit).
+- **Fuß:** „Zurück“ (grau) und „Weiter“ bzw. „Speichern“ (orange, breit).
   Fehler wie „Bitte eine Uhrzeit eintragen.“ oder „Start und Ziel sind
-  gleich.“ stehen orange darunter.
+  gleich.“ stehen in Warnung-Schrift darunter.
 - **Warum:** Vorher war das ein langes Formular mit vielen Feldern
   gleichzeitig, und der Nutzer fand es unübersichtlich. Er hat sich bewusst
   für „Schritt für Schritt“ entschieden. Der Zustand liegt in `wz` und
@@ -328,7 +369,7 @@ Er öffnet sich direkt unter den Reitern über „ändern“, „Trotzdem hin?�
 ### 4.10 Meldungen (`#meldungen`)
 - Ein `<details>`, standardmäßig zu: „Meldungen heute · 3“.
 - Darin die Pushs von heute mit Uhrzeit, fettem Titel und grauem Text.
-  Wichtige Titel sind orange.
+  Wichtige Titel stehen in Warnung-Schrift.
 
 ### 4.11 Fuß
 - Link „Zeiten für andere Tage anpassen“.
@@ -392,7 +433,10 @@ HTTP 4xx und `{"fehler": "Text für den Nutzer"}`.
 {
   "datum": "Montag, 30. November", "modus": "Live · geprüft 07:12",
   "stoerung": "", "aktualisiert": "07:12", "version": "3f9a1c2b…", "start_tag": 0,
-  "kopf": { /* fahrt_daten + */ "datum": "2026-11-30", "r": "hin", "alternativen": [{"text","knopf","pt","linie"}]
+  "kopf": { /* fahrt_daten + */ "datum": "2026-11-30", "r": "hin", "ziel_kurz": "Lichtwiese",
+            "alternativen": [{"text","knopf","pt","linie"}],
+            "stapel": [{"linie","art":"zug|tram","schritt","von","ab","nach","an","ab_iso","an_iso",
+                        "kachel","kachel_titel":"GLEIS|LINIE","plus","knapp"}]
             /* oder leer: */ "leer": "Heute frei", "zeile": "Morgen 06:37 ab Gelnhausen" },
   "meldungen": [{"um": "06:07", "titel": "…", "text": "…", "prio": "hoch"}],
   "tage": [{
@@ -457,7 +501,8 @@ setzt sie nur zusammen. Muss ein Text anders lauten, ändert man ihn besser in
     `data-richtung`, `data-knopf`).
   - Offene Rückfahrt: `data-rzeit`, `data-rberechnen`, `data-rloeschen`,
     `data-rentwurf`.
-  - Kopfkarte: `#akzent[data-sprung]`.
+  - Kopfkarte: `#akzent[data-sprung]` (Kopfzeile und leere Karte),
+    `data-stapel` (Stapelkarten, Index in `kopf.stapel` nach dem Wegfiltern).
   - Assistent: `data-wz-tag`, `data-wz-geh`, `data-wz-weiter`,
     `data-wz-speichern`, `data-wz-zuruecksetzen`, `data-wz-hinart`,
     `data-wz-rueckart`, `data-wz-hinziel`, `data-wz-hinvon`,
@@ -509,13 +554,21 @@ Situation des Nutzers.
 14. **Freier Tag nach Eberstadt ohne Campus**: Ein Wochenend-Eintrag plante
     keine Route (Backend-Fehler).
 15. **„Zeiten anpassen“ Schritt für Schritt**: Siehe 4.9.
+16. **Redesign „Offline-Orange“ mit Kartenstapel**: Neue Farben mit fester
+    Bedeutung, weil das alte Orange gleichzeitig Warnung, Tram und Gleis
+    hieß. Die blaue Kopfkarte wurde zum Stapel mit einer Karte je Fahrzeug,
+    damit man Gleis und Anschluss jedes Abschnitts sieht, ohne zu scrollen.
+    Neues Logo (Zugfront), Strich-Icons statt Emojis. Siehe Abschnitt 3 und
+    4.3, Vorlagen in `docs/redesign/`. Die Punkte 2 und 7 sprechen noch von
+    der „blauen Karte“; das ist die heutige Kopfkarte.
 
 **Durchgehende Leitlinien, die sich bewährt haben:**
 - Auf dem Handy zählt die **nächste Handlung**, nicht die Vollständigkeit.
   Details sind erst auf Tipp zu sehen (zugeklappt, „3 weitere Züge“,
   „Weitere Trams laden“).
-- **Orange heißt „achte darauf“**, Blau heißt „deins oder Aktion“, Grün
-  heißt „gut“. Diese Bedeutung nicht vermischen.
+- **Orange heißt „deins oder Aktion“**, Gelb heißt „achte darauf“, Grün
+  heißt „gut“, Tram/Bus hat eine eigene neutrale Farbe. Diese Bedeutungen
+  nicht vermischen.
 - Bei Verspätung **nie eine leere Liste** zeigen. Lieber die nächsten
   Möglichkeiten, gekennzeichnet als zu spät oder knapp.
 - **Ehrliche Zustände:** „Pi nicht erreichbar“ ist etwas anderes als
@@ -542,7 +595,7 @@ Situation des Nutzers.
 ```bash
 .venv/bin/python -m pytest -q
 ```
-Es gibt 104 Tests. Sie prüfen auch die Daten, die die Seite bekommt
+Es gibt 110 Tests. Sie prüfen auch die Daten, die die Seite bekommt
 (z. B. `tests/test_tram_wahl.py`, `tests/test_orte.py`).
 
 **Vorschau ohne Pi:** Die Seite braucht nur `index.html` und eine Datei
@@ -551,13 +604,19 @@ Es gibt 104 Tests. Sie prüfen auch die Daten, die die Seite bekommt
   - `zustand.PFAD` und `wuensche.PFAD` auf ein Temp-Verzeichnis biegen.
   - `web.dashboard_daten()` als `api/status` und `web.seite_mit_version()[1]`
     als `index.html` in einen Ordner schreiben.
+  - `logo.svg` und `figtree.woff2` aus `zugbot/static/` mit in den Ordner
+    kopieren.
   - Den Ordner mit `python3 -m http.server 8765` ausliefern.
 - Für realistische Fahrten einen echten Plan in den Temp-Zustand legen. Ein
   Beispiel für einen Plan steht in `tests/test_tram_wahl.py`
   (`plan_heute_frueh`).
 - POST-Aufrufe gibt es in so einer Vorschau nicht. Um das Speichern zu
   prüfen, `window.fetch` im Browser überschreiben und die Nutzlast ansehen.
-- Immer in **Handybreite (375px)** und im **Dunkelmodus** ansehen.
+- Immer in **Handybreite (375px)**, **hell und dunkel** ansehen. Für den
+  Stapel die Zustände vor der Fahrt, mit Verspätung, unterwegs und „frei“
+  prüfen; Zeiten relativ zu „jetzt“ bauen, sonst fallen Optionen weg.
+- Stapelkarten testen `tests/test_stapel.py`, die Auslieferung der Bilder
+  `tests/test_web.py`.
 
 **Deploy:** `./deploy/deploy.sh` (kopiert auf den Pi und startet den Dienst
 neu).
