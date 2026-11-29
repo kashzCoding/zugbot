@@ -545,6 +545,8 @@ def anpassen_daten(z: dict, w: dict, heute) -> dict:
             "beginn": None if t.frei else f"{t.erster.von:%H:%M}",
             "ende": None if t.frei else f"{t.letzter.bis:%H:%M}",
             "ausstehend": bool(p) and (p["tag"].get("eigene") != eigene),
+            "frei": t.frei, "campus": None if t.frei else t.campus,
+            "wochentag": stundenplan.WOCHENTAGE_LANG[d.weekday()][:2], "tag": f"{d.day}.{d.month}.",
         })
     return {"tage": tage,
             "campi": [{"wert": k, "name": c.get("anzeige", k)} for k, c in e["campus"].items()],

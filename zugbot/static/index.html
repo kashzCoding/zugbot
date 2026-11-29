@@ -261,9 +261,40 @@
   .meldung { font-size: 13px; font-weight: 600; min-height: 1em; }
   .meldung.fehler { color: var(--orange-text); }
   .meldung.ok { color: var(--gruen); }
-  #a-mehr summary { font-weight: 700; color: var(--akzent-text); justify-content: flex-start; gap: 6px; }
-  #a-mehr summary::after { margin-bottom: 2px; }
-  #a-mehr .formular { margin-top: 10px; }
+  /* Zeiten anpassen: Schritt für Schritt */
+  .wz-stand { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+  .wz-stand button { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; font: inherit; color: var(--grau); font-size: 12px; font-weight: 600; }
+  .wz-stand button::before { content: ""; display: block; height: 4px; border-radius: 2px; background: var(--chip); margin-bottom: 5px; }
+  .wz-stand button.fertig::before, .wz-stand button.jetzt::before { background: var(--akzent); }
+  .wz-stand button.jetzt { color: var(--text); }
+  .wz-stand button:disabled { cursor: default; }
+  .wz h3 { font-size: 17px; margin: 18px 0 10px; }
+  .wz h4 { font-size: 13px; color: var(--grau); margin: 16px 0 6px; font-weight: 600; }
+  .wz-tage { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  .wz-tage button { border: 1px solid var(--linie); background: var(--chip); color: var(--text); border-radius: 12px; padding: 9px 10px; text-align: left; cursor: pointer; font: inherit; position: relative; }
+  .wz-tage button b { display: block; font-size: 15px; }
+  .wz-tage button span { display: block; font-size: 11px; color: var(--grau); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wz-tage button.an { border-color: var(--akzent); outline: 2px solid var(--akzent); }
+  .wz-tage button.eigen::after { content: ""; position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--akzent); }
+  .wz-wahl { display: grid; gap: 8px; }
+  .wz-wahl button { border: 1px solid var(--linie); background: var(--chip); color: var(--text); border-radius: 12px; padding: 12px 14px; text-align: left; cursor: pointer; font: inherit; font-size: 15px; font-weight: 700; }
+  .wz-wahl button span { display: block; font-size: 12px; font-weight: 500; color: var(--grau); margin-top: 2px; }
+  .wz-wahl button[aria-pressed="true"] { border-color: var(--akzent); outline: 2px solid var(--akzent); }
+  .wz .schnell { margin-top: 8px; }
+  .wz-zeit { margin-top: 12px; }
+  .wz-zeit input { display: block; width: 100%; font: inherit; font-size: 20px; font-weight: 700; color: var(--text); background: var(--chip);
+    border: 1px solid var(--linie); border-radius: 10px; padding: 0 12px; height: 50px; -webkit-appearance: none; appearance: none; }
+  .wz-zeit input::-webkit-date-and-time-value { text-align: left; }
+  .wz-weg { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--flaeche); font-size: 14px; }
+  .wz-weg b { font-size: 15px; }
+  .wz-fuss { display: flex; gap: 8px; margin-top: 20px; align-items: center; }
+  .wz-fuss .knopf.primaer { flex: 1; }
+  .wz-ueber { display: grid; gap: 10px; }
+  .wz-ueber > div { padding: 12px 14px; border-radius: 12px; background: var(--chip); display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: start; }
+  .wz-ueber .k { font-size: 12px; color: var(--grau); font-weight: 600; }
+  .wz-ueber .v { font-size: 15px; font-weight: 700; grid-column: 1; }
+  .wz-ueber .w { font-size: 13px; color: var(--grau); grid-column: 1; }
+  .wz-ueber .link { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
   .eigene-liste:empty { display: none; }
   .eigene-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: var(--grau); }
 
@@ -286,39 +317,7 @@
   <!-- Zeiten anpassen: erscheint direkt unter den Tagen-Reitern, wenn man "ändern" tippt -->
   <section class="karte" id="anpassen" hidden>
     <div class="zeile-kopf"><h2>Zeiten anpassen</h2><button class="link" id="a-schliessen" type="button">Schließen</button></div>
-    <div class="formular">
-      <label>Tag <select id="a-tag"></select></label>
-      <div class="klein" id="a-standard"></div>
-      <label>Da sein um <input type="time" id="a-an"></label>
-      <div class="schnell" id="a-schnell-an" aria-label="Schnellwahl für Da sein um"></div>
-      <label>Oder: los ab <input type="time" id="a-los"></label>
-      <div class="klein">Sucht ab dieser Zeit die Hinfahrt, die am frühesten ankommt. Keine Warnung, wenn du nach Vorlesungsbeginn ankommst.</div>
-      <label>Zurück ab <input type="time" id="a-rueck"></label>
-      <div class="schnell" id="a-schnell-rueck" aria-label="Schnellwahl für Zurück ab"></div>
-      <details id="a-mehr">
-        <summary class="klein">Mehr: andere Orte, spätestens am Ziel, Campus</summary>
-        <div class="formular">
-          <div class="zwei">
-            <label>Hinfahrt von <select id="a-hin_von"></select></label>
-            <label>nach <select id="a-hin_nach"></select></label>
-          </div>
-          <div class="zwei">
-            <label>Rückfahrt von <select id="a-rueck_von"></select></label>
-            <label>nach <select id="a-rueck_nach"></select></label>
-          </div>
-          <label>Spätestens am Ziel um <input type="time" id="a-heim"></label>
-          <div class="klein">Sucht die späteste Rückfahrt, mit der du bis dahin am Ziel bist (Standard Gelnhausen), auch wenn du dafür früher gehen musst.</div>
-          <label>Campus <select id="a-campus"><option value="">wie Stundenplan</option></select></label>
-        </div>
-      </details>
-      <div class="klein">Leer heißt wie im Stundenplan. Bei „Da sein um“ bist du 5 min vorher am Halt.</div>
-      <div class="knoepfe">
-        <button class="knopf primaer" id="a-speichern" type="button">Speichern</button>
-        <button class="knopf zweit" id="a-zurueck" type="button">Zurücksetzen</button>
-      </div>
-      <div class="meldung" id="a-meldung" role="status"></div>
-      <ul class="eigene-liste" id="a-liste"></ul>
-    </div>
+    <div id="a-wz"></div>
   </section>
   <div class="tage" id="tage"></div>
   <section class="karte" id="meldungen" hidden>
@@ -591,66 +590,221 @@ function neuZeichnen(fokus) {
 }
 
 /* ---------- Zeiten anpassen ---------- */
-const ORT_FELDER = ["hin_von", "hin_nach", "rueck_von", "rueck_nach"];
+/* ---------- Zeiten anpassen: Schritt für Schritt ----------
+   1 Tag · 2 Hinfahrt · 3 Rückfahrt · 4 Übersicht. Der Zustand steht in wz und
+   überlebt das Neuladen der Daten (alle paar Sekunden); gesendet wird erst in 4. */
+const SCHRITTE = ["Tag", "Hinfahrt", "Rückfahrt", "Prüfen"];
+let wz = null;
 function anpassen(d) {
-  const a = d.anpassen, sel = document.getElementById("a-tag"), campus = document.getElementById("a-campus");
-  if (campus.options.length === 1) a.campi.forEach(c => campus.add(new Option(c.name, c.wert)));
-  ORT_FELDER.forEach(f => {      // erster Eintrag = Standard (leer gespeichert)
-    const el = document.getElementById("a-" + f);
-    if (!el.options.length) (a.orte[f] || []).forEach((o, i) => el.add(new Option(o.name, i ? o.wert : "")));
-  });
-  const alt = sel.value;
-  const optionen = a.tage.map(t => `<option value="${esc(t.datum)}">${esc(t.name)}${t.eigene ? " (eigene Zeit)" : ""}</option>`).join("");
-  if (sel.dataset.html !== optionen) {
-    sel.dataset.html = optionen; sel.innerHTML = optionen;
-    sel.value = a.tage.some(t => t.datum === alt) ? alt : (a.tage[1] || a.tage[0]).datum;  // Standard: morgen
-    if (!alt) felderFuellen();
-  }
-  infoAnpassen();
-  document.getElementById("a-liste").innerHTML = a.tage.filter(t => t.eigene).map(t =>
-    `<li>${esc(t.name)}: ${esc(t.eigene_text)}${t.ausstehend ? " · wird geplant …" : ""}</li>`).join("");
+  if (wz && !document.getElementById("anpassen").hidden && wz.schritt === 0) wzZeichnen();   // Tage-Punkte aktuell halten
 }
 function aktuellerTag() {
-  return daten && daten.anpassen.tage.find(t => t.datum === document.getElementById("a-tag").value);
+  return daten && wz && daten.anpassen.tage.find(t => t.datum === wz.datum);
 }
 function plusStunden(hhmm, h) {
   const [s, m] = hhmm.split(":").map(Number), neu = Math.max(0, Math.min(23 * 60 + 59, s * 60 + m + h * 60));
   return `${String(Math.floor(neu / 60)).padStart(2, "0")}:${String(neu % 60).padStart(2, "0")}`;
 }
-/* Schnellwahl: ein Tipp setzt die Zeit, "Stundenplan" leert das Feld wieder.
-   Leeres Feld = wie im Stundenplan, das zeigt der hervorgehobene Knopf. */
-function schnellwahl(id, feld, basis, stunden) {
-  const el = document.getElementById(id), wert = document.getElementById(feld).value;
-  const knopf = (w, text) => `<button type="button" data-setzen="${feld}|${w}" aria-pressed="${wert === w}">${text}</button>`;
-  // Uhrzeiten statt "+1 h": man sieht sofort, was gilt
-  const html = basis ? [...stunden.filter(h => h < 0), 0, ...stunden.filter(h => h > 0)].map(h =>
-    h ? knopf(plusStunden(basis, h), plusStunden(basis, h)) : knopf("", `Plan ${basis}`)).join("") : "";
-  if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
+const campi = () => daten.anpassen.campi;                    // [{wert, name}]
+const orte = f => daten.anpassen.orte[f].filter(o => o.wert !== "campus" && o.wert !== "gelnhausen");
+const istCampus = w => campi().some(c => c.wert === w);
+function ortName(w) {
+  if (w === "gelnhausen") return "Gelnhausen";
+  const c = campi().find(x => x.wert === w);
+  if (c) return c.name;
+  const o = Object.values(daten.anpassen.orte).flat().find(x => x.wert === w);
+  return o ? o.name : w;
 }
-function infoAnpassen() {
-  const t = aktuellerTag();
-  document.getElementById("a-standard").textContent = t ? `Stundenplan: ${t.standard}` : "";
-  schnellwahl("a-schnell-an", "a-an", t && t.beginn, [-1, 1, 2]);
-  schnellwahl("a-schnell-rueck", "a-rueck", t && t.ende, [-1, 1, 2]);
-  // Zurücksetzen nur, wenn es für den Tag überhaupt eigene Zeiten gibt
-  document.getElementById("a-zurueck").hidden = !(t && t.eigene);
+function wzStart(datum, schritt) {
+  wz = {datum, schritt, fehler: "", meldung: "", art: ""};
+  wzLaden();
+  document.getElementById("anpassen").hidden = false;
+  wzZeichnen();
 }
-function felderFuellen() {
-  const e = (aktuellerTag() || {}).eigene || {};
-  document.getElementById("a-an").value = e.an || "";
-  document.getElementById("a-los").value = e.los_ab || "";
-  document.getElementById("a-rueck").value = e.rueck_ab || "";
-  document.getElementById("a-heim").value = e.heim_bis || "";
-  document.getElementById("a-campus").value = e.campus || "";
-  ORT_FELDER.forEach(f => document.getElementById("a-" + f).value = e[f] || "");
-  // Seltenes nur zeigen, wenn gesetzt
-  document.getElementById("a-mehr").open = !!(e.heim_bis || e.campus || ORT_FELDER.some(f => e[f]));
-  infoAnpassen();
-  meldung("", "");
+/* Eigene Zeiten des Tages (oder Stundenplan) in die Auswahl übernehmen */
+function wzLaden() {
+  const t = aktuellerTag() || {}, e = t.eigene || {};
+  const c = e.campus || t.campus || campi()[0].wert;
+  wz.hin = {art: e.an ? "an" : e.los_ab ? "los" : t.frei ? "nicht" : "plan", zeit: e.an || e.los_ab || "",
+            von: e.hin_von || "gelnhausen", ziel: e.hin_nach || c};
+  wz.rueck = {art: e.rueck_ab ? "ab" : e.heim_bis ? "heim" : "offen", zeit: e.rueck_ab || e.heim_bis || "",
+              von: e.rueck_von || c, nach: e.rueck_nach === "campus" ? c : e.rueck_nach || "gelnhausen"};
 }
-function meldung(text, art) {
-  const m = document.getElementById("a-meldung");
-  m.textContent = text; m.className = "meldung " + art;
+function wahlKnopf(attr, wert, aktiv, titel, unter) {
+  return `<button type="button" ${attr}="${esc(wert)}" aria-pressed="${aktiv}">${esc(titel)}${unter ? `<span>${esc(unter)}</span>` : ""}</button>`;
+}
+function chips(attr, liste, aktiv) {
+  return `<div class="schnell">${liste.map(([w, text]) =>
+    `<button type="button" ${attr}="${esc(w)}" aria-pressed="${w === aktiv}">${esc(text)}</button>`).join("")}</div>`;
+}
+function zeitChips(teil, basis, ersatz) {
+  const liste = basis ? [-1, 0, 1, 2].map(h => plusStunden(basis, h)) : ersatz;
+  return chips(`data-wz-zeit="${teil}" data-w`, liste.map(z => [z, z]), wz[teil].zeit);
+}
+function zeitFeld(teil, label) {
+  return `<label class="wz-zeit"><span class="klein">${esc(label)}</span>
+    <input type="time" id="wz-${teil}" value="${esc(wz[teil].zeit)}" data-wz-eingabe="${teil}"></label>`;
+}
+/* Rückfahrt: pro Tag gibt es nur einen Campus. Fährst du hin zu einem Campus, ist es dieser. */
+function rueckCampi() {
+  return istCampus(wz.hin.ziel) && wz.hin.art !== "nicht" ? campi().filter(c => c.wert === wz.hin.ziel) : campi();
+}
+function wzSchritt0() {
+  const tage = daten.anpassen.tage;
+  return `<h3>Für welchen Tag?</h3><div class="wz-tage">${tage.map((t, i) =>
+    `<button type="button" data-wz-tag="${esc(t.datum)}" class="${t.datum === wz.datum ? "an" : ""} ${t.eigene ? "eigen" : ""}">
+      <b>${i === 0 ? "Heute" : i === 1 ? "Morgen" : esc(t.wochentag)} ${esc(t.tag)}</b>
+      <span>${t.eigene ? "eigene Zeit" : esc(t.frei ? "frei" : `${t.beginn}–${t.ende}`)}</span></button>`).join("")}</div>
+    <div class="klein" style="margin-top:10px">Ein Punkt heißt: für den Tag gibt es schon eigene Zeiten.</div>`;
+}
+function wzSchritt1() {
+  const t = aktuellerTag(), h = wz.hin;
+  const wahl = [
+    t.frei ? ["nicht", "Nicht hinfahren", "Der Tag ist laut Stundenplan frei"] :
+             ["plan", `Wie Stundenplan`, `Da sein um ${t.beginn}, ${ortName(t.campus)}`],
+    ["an", "Ankommen um …", "Du bist 5 min vorher am Ziel"],
+    ["los", "Losfahren ab …", "Die Fahrt ab dieser Zeit, die am frühesten ankommt"],
+  ];
+  let html = `<h3>Hinfahrt: wann?</h3><div class="wz-wahl">${wahl.map(([w, a, b]) =>
+    wahlKnopf("data-wz-hinart", w, h.art === w, a, b)).join("")}</div>`;
+  if (h.art === "an" || h.art === "los") {
+    html += zeitFeld("hin", h.art === "an" ? "Ankommen um" : "Losfahren ab");
+    html += h.art === "an" ? zeitChips("hin", t.beginn, ["08:00", "10:00", "12:00", "14:00"])
+                           : zeitChips("hin", t.beginn && plusStunden(t.beginn, -2), ["06:00", "07:00", "08:00", "09:00"]);
+  }
+  if (h.art !== "nicht") {
+    const ziele = [...campi().map(c => [c.wert, c.name]), ...orte("hin_nach").map(o => [o.wert, o.name])];
+    html += `<h4>Wohin?</h4>${chips("data-wz-hinziel", ziele, h.ziel)}
+      <h4>Von</h4>${chips("data-wz-hinvon", [["gelnhausen", "Gelnhausen"], ...orte("hin_von").map(o => [o.wert, o.name])], h.von)}`;
+  }
+  return html;
+}
+function wzSchritt2() {
+  const t = aktuellerTag(), r = wz.rueck;
+  const wahl = [["offen", "Noch offen", "Trag die Zeit später ein, bis dahin plant der Bot nichts"],
+                ["ab", "Losfahren ab …", "Früheste Rückfahrt ab dieser Zeit"],
+                ["heim", "Spätestens ankommen um …", "Die späteste Fahrt, mit der du bis dahin ankommst"]];
+  let html = `<h3>Rückfahrt: wann?</h3><div class="wz-wahl">${wahl.map(([w, a, b]) =>
+    wahlKnopf("data-wz-rueckart", w, r.art === w, a, b)).join("")}</div>`;
+  if (r.art !== "offen") {
+    html += zeitFeld("rueck", r.art === "ab" ? "Losfahren ab" : "Spätestens ankommen um");
+    html += r.art === "ab" ? zeitChips("rueck", t.ende, ["14:00", "16:00", "18:00", "20:00"])
+                           : zeitChips("rueck", t.ende && plusStunden(t.ende, 2), ["17:00", "19:00", "21:00", "23:00"]);
+    const von = [...rueckCampi().map(c => [c.wert, c.name]), ...orte("rueck_von").map(o => [o.wert, o.name])];
+    const nach = [["gelnhausen", "Gelnhausen"], ...rueckCampi().map(c => [c.wert, c.name]), ...orte("rueck_nach").map(o => [o.wert, o.name])];
+    html += `<h4>Von</h4>${chips("data-wz-rueckvon", von, r.von)}<h4>Nach</h4>${chips("data-wz-ruecknach", nach, r.nach)}`;
+  }
+  return html;
+}
+function hinText() {
+  const t = aktuellerTag(), h = wz.hin;
+  if (h.art === "nicht") return ["Keine Hinfahrt", ""];
+  const weg = `${ortName(h.von)} → ${ortName(h.ziel)}`;
+  if (h.art === "plan") return [`Wie Stundenplan, da um ${t.beginn}`, weg];
+  return [`${h.art === "an" ? "Ankommen um" : "Losfahren ab"} ${h.zeit}`, weg];
+}
+function rueckText() {
+  const r = wz.rueck;
+  if (r.art === "offen") return ["Noch offen", "Zeit später eintragen"];
+  return [`${r.art === "ab" ? "Losfahren ab" : "Spätestens an um"} ${r.zeit}`, `${ortName(r.von)} → ${ortName(r.nach)}`];
+}
+function wzSchritt3() {
+  const t = aktuellerTag(), [h1, h2] = hinText(), [r1, r2] = rueckText();
+  const zeile = (k, v, w, s) => `<div><span class="k">${k}</span><span class="v">${esc(v)}</span>${w ? `<span class="w">${esc(w)}</span>` : ""}
+    <button type="button" class="link" data-wz-geh="${s}">ändern</button></div>`;
+  return `<h3>Passt das?</h3><div class="wz-ueber">
+    ${zeile("Tag", t.name, t.frei ? "laut Stundenplan frei" : `Stundenplan ${t.standard}`, 0)}
+    ${zeile("Hinfahrt", h1, h2, 1)}${zeile("Rückfahrt", r1, r2, 2)}</div>`;
+}
+/* Prüft den aktuellen Schritt, bevor es weitergeht */
+function wzFehler(schritt) {
+  if (schritt === 1 && (wz.hin.art === "an" || wz.hin.art === "los") && !wz.hin.zeit) return "Bitte eine Uhrzeit eintragen.";
+  if (schritt === 2 && wz.rueck.art !== "offen" && !wz.rueck.zeit) return "Bitte eine Uhrzeit eintragen.";
+  if (schritt === 2 && wz.rueck.art !== "offen" && wz.rueck.von === wz.rueck.nach) return "Start und Ziel sind gleich.";
+  if (schritt === 1 && wz.hin.art !== "nicht" && wz.hin.von === wz.hin.ziel) return "Start und Ziel sind gleich.";
+  return "";
+}
+function wzZeichnen() {
+  const el = document.getElementById("a-wz"), t = aktuellerTag();
+  if (!wz || !daten) { el.innerHTML = ""; return; }
+  const s = wz.schritt;
+  const stand = `<div class="wz-stand">${SCHRITTE.map((n, i) =>
+    `<button type="button" data-wz-geh="${i}" class="${i < s ? "fertig" : i === s ? "jetzt" : ""}" ${i > s || !t ? "disabled" : ""}>${n}</button>`).join("")}</div>`;
+  const inhalt = [wzSchritt0, wzSchritt1, wzSchritt2, wzSchritt3][s]();
+  const fuss = s === 0 ? "" : `<div class="wz-fuss">
+      <button type="button" class="knopf zweit" data-wz-geh="${s - 1}">Zurück</button>
+      ${s < 3 ? `<button type="button" class="knopf primaer" data-wz-weiter>Weiter</button>`
+              : `<button type="button" class="knopf primaer" id="a-speichern" data-wz-speichern>Speichern</button>`}</div>
+    ${s === 3 && wz.art === "ok" ? `<button type="button" class="link" data-wz-geh="0">Weiteren Tag anpassen</button>` :
+      s === 3 && t && t.eigene ? `<button type="button" class="link" id="a-zurueck" data-wz-zuruecksetzen>Tag wieder nach Stundenplan</button>` : ""}`;
+  el.innerHTML = `<div class="wz">${stand}${inhalt}${fuss}
+    <div class="meldung ${wz.art}" id="a-meldung" role="status" style="margin-top:10px">${esc(wz.fehler || wz.meldung)}</div></div>`;
+}
+function wzNutzlast() {
+  const t = aktuellerTag(), h = wz.hin, r = wz.rueck;
+  const n = {datum: wz.datum, an: "", los_ab: "", rueck_ab: "", heim_bis: "", campus: "",
+             hin_von: "", hin_nach: "", rueck_von: "", rueck_nach: ""};
+  const genutzt = [];          // Campus, die an diesem Tag vorkommen
+  if (h.art !== "nicht") {
+    if (h.art === "an") n.an = h.zeit;
+    if (h.art === "los") n.los_ab = h.zeit;
+    if (h.von !== "gelnhausen") n.hin_von = h.von;
+    if (istCampus(h.ziel)) genutzt.push(h.ziel); else n.hin_nach = h.ziel;
+  }
+  if (r.art !== "offen") {
+    if (r.art === "ab") n.rueck_ab = r.zeit; else n.heim_bis = r.zeit;
+    if (istCampus(r.von)) genutzt.push(r.von); else n.rueck_von = r.von;
+    if (istCampus(r.nach)) { genutzt.push(r.nach); n.rueck_nach = "campus"; }
+    else if (r.nach !== "gelnhausen") n.rueck_nach = r.nach;
+  }
+  if (new Set(genutzt).size > 1) throw new Error("Pro Tag geht nur ein Campus (hin und zurück derselbe).");
+  // Stundenplan-Campus nicht extra speichern; ohne Hinfahrt an einem Unitag bleibt nur der Stundenplan
+  if (genutzt.length && genutzt[0] !== t.campus) n.campus = genutzt[0];
+  // Nichts Eigenes übrig: Tag einfach wieder nach Stundenplan
+  if (!Object.entries(n).some(([k, v]) => k !== "datum" && v)) return {datum: wz.datum, zuruecksetzen: true};
+  return n;
+}
+async function wzSenden(zurueck) {
+  const knopf = document.querySelector("[data-wz-speichern]");
+  if (knopf) knopf.disabled = true;
+  try {
+    const j = await senden("api/anpassen", zurueck ? {datum: wz.datum, zuruecksetzen: true} : wzNutzlast());
+    wz.meldung = j.text; wz.art = "ok"; wz.fehler = "";
+    beschleunigen();
+  } catch (e) {
+    wz.fehler = e.message; wz.art = "fehler";
+  }
+  wzZeichnen();
+}
+/* Klicks im Formular */
+function wzKlick(ev) {
+  const z = n => ev.target.closest(`[${n}]`), el = n => z(n).getAttribute(n);
+  wz.fehler = ""; wz.meldung = ""; wz.art = "";
+  if (z("data-wz-tag")) {
+    wz.datum = el("data-wz-tag"); wzLaden(); wz.schritt = 1;
+  } else if (z("data-wz-geh")) {
+    wz.schritt = +el("data-wz-geh");
+  } else if (z("data-wz-weiter")) {
+    wz.fehler = wzFehler(wz.schritt); wz.art = wz.fehler ? "fehler" : "";
+    if (!wz.fehler) wz.schritt++;
+  } else if (z("data-wz-speichern")) { wzSenden(false); return true; }
+  else if (z("data-wz-zuruecksetzen")) { wzSenden(true); return true; }
+  else if (z("data-wz-hinart")) wz.hin.art = el("data-wz-hinart");
+  else if (z("data-wz-rueckart")) wz.rueck.art = el("data-wz-rueckart");
+  else if (z("data-wz-hinziel")) wz.hin.ziel = el("data-wz-hinziel");
+  else if (z("data-wz-hinvon")) wz.hin.von = el("data-wz-hinvon");
+  else if (z("data-wz-rueckvon")) wz.rueck.von = el("data-wz-rueckvon");
+  else if (z("data-wz-ruecknach")) wz.rueck.nach = el("data-wz-ruecknach");
+  else if (z("data-wz-zeit")) wz[el("data-wz-zeit")].zeit = el("data-w");
+  else return false;
+  // Rückfahrt-Campus folgt der Hinfahrt
+  const rc = rueckCampi().map(c => c.wert);
+  if (istCampus(wz.rueck.von) && !rc.includes(wz.rueck.von)) wz.rueck.von = rc[0];
+  if (istCampus(wz.rueck.nach) && !rc.includes(wz.rueck.nach)) wz.rueck.nach = "gelnhausen";
+  wzZeichnen();
+  const wz_el = document.getElementById("anpassen");
+  if (z("data-wz-tag") || z("data-wz-weiter") || z("data-wz-geh")) wz_el.scrollIntoView({block: "start"});
+  return true;
 }
 
 async function senden(pfad, inhalt) {
@@ -658,30 +812,6 @@ async function senden(pfad, inhalt) {
   const j = await r.json().catch(() => ({fehler: "Keine Antwort vom Pi."}));
   if (!r.ok) throw new Error(j.fehler || "Fehler");
   return j;
-}
-
-async function anpassenSenden(zurueck) {
-  const knoepfe = [document.getElementById("a-speichern"), document.getElementById("a-zurueck")];
-  knoepfe.forEach(b => b.disabled = true);
-  try {
-    const inhalt = {datum: document.getElementById("a-tag").value};
-    if (zurueck) inhalt.zuruecksetzen = true;
-    else {
-      Object.assign(inhalt, {an: document.getElementById("a-an").value, los_ab: document.getElementById("a-los").value,
-                             rueck_ab: document.getElementById("a-rueck").value,
-                             heim_bis: document.getElementById("a-heim").value,
-                             campus: document.getElementById("a-campus").value});
-      ORT_FELDER.forEach(f => inhalt[f] = document.getElementById("a-" + f).value);
-    }
-    const j = await senden("api/anpassen", inhalt);
-    meldung(j.text, "ok");
-    if (zurueck) ["a-an", "a-los", "a-rueck", "a-heim", "a-campus", ...ORT_FELDER.map(f => "a-" + f)].forEach(id => document.getElementById(id).value = "");
-    beschleunigen();
-  } catch (e) {
-    meldung(e.message, "fehler");
-  } finally {
-    knoepfe.forEach(b => b.disabled = false);
-  }
 }
 
 /* ---------- Bedienung ---------- */
@@ -696,6 +826,7 @@ function blaettern(key, schritt) {
 }
 
 document.addEventListener("click", async ev => {
+  if (wz && ev.target.closest("#a-wz") && wzKlick(ev)) return;
   const z = ev.target.closest("[data-zeigen]");
   if (z) {
     auswahl[z.dataset.key] = z.dataset.zeigen;
@@ -711,11 +842,10 @@ document.addEventListener("click", async ev => {
   }
   const a = ev.target.closest("[data-aendern]");
   if (a) {
-    const form = document.getElementById("anpassen");
-    form.hidden = false;
-    const tag = a.dataset.aendern || (daten && daten.tage[tagIndex] && daten.tage[tagIndex].datum);
-    if (tag && [...document.getElementById("a-tag").options].some(o => o.value === tag)) document.getElementById("a-tag").value = tag;
-    felderFuellen();
+    if (!daten) return;
+    // Mit Tag (z. B. "ändern" an einem Tag): gleich zur Hinfahrt, sonst erst den Tag wählen
+    const tag = a.dataset.aendern || (daten.tage[tagIndex] && daten.tage[tagIndex].datum) || daten.anpassen.tage[0].datum;
+    wzStart(tag, a.dataset.aendern ? 1 : 0);
     document.getElementById("anpassen").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
     return;
   }
@@ -737,14 +867,6 @@ document.addEventListener("click", async ev => {
     const k = tm.dataset.tafelmehr;
     tafelMehr.has(k) ? tafelMehr.delete(k) : tafelMehr.add(k);
     neuZeichnen();
-    return;
-  }
-  const p = ev.target.closest("[data-setzen]");
-  if (p) {
-    const [feld, wert] = p.dataset.setzen.split("|");
-    document.getElementById(feld).value = wert;
-    if (feld === "a-an" && wert) document.getElementById("a-los").value = "";   // schließt "Los ab" aus
-    geaendert();
     return;
   }
   const auf = ev.target.closest("[data-auf]"), zu = ev.target.closest("[data-zu]");
@@ -864,19 +986,17 @@ document.addEventListener("keydown", ev => {
   if (f) f.focus();
 });
 
-document.getElementById("a-tag").addEventListener("change", felderFuellen);
-function geaendert() { infoAnpassen(); meldung("Noch nicht gespeichert", ""); }
-["a-an", "a-los", "a-rueck", "a-heim", "a-campus", ...ORT_FELDER.map(f => "a-" + f)].forEach(id => document.getElementById(id).addEventListener("input", geaendert));
-// "Da sein um" und "Los ab" schließen sich aus: wer das eine einträgt, leert das andere
-document.getElementById("a-an").addEventListener("input", () => { if (document.getElementById("a-an").value) document.getElementById("a-los").value = ""; });
-document.getElementById("a-los").addEventListener("input", () => { if (document.getElementById("a-los").value) document.getElementById("a-an").value = ""; });
-document.getElementById("a-speichern").addEventListener("click", () => anpassenSenden(false));
-document.getElementById("a-zurueck").addEventListener("click", () => anpassenSenden(true));
 document.getElementById("a-schliessen").addEventListener("click", () => { document.getElementById("anpassen").hidden = true; });
 try { const t = sessionStorage.getItem("zugbot-tag"); if (t !== null) tagIndex = +t; } catch (e) {}
 
 /* Nach einer Änderung kurz öfter nachfragen, bis der Dienst sie übernommen hat */
 document.addEventListener("input", ev => {
+  const wi = ev.target.closest("[data-wz-eingabe]");
+  if (wi && wz) {        // getippte Zeit merken, ohne neu zu zeichnen (sonst springt der Fokus)
+    wz[wi.dataset.wzEingabe].zeit = wi.value;
+    wi.closest(".wz").querySelectorAll(`[data-wz-zeit="${wi.dataset.wzEingabe}"]`).forEach(b => b.setAttribute("aria-pressed", b.dataset.w === wi.value));
+    return;
+  }
   const f = ev.target.closest("[data-rentwurf]");
   if (f) rueckEntwurf[f.dataset.rentwurf] = f.value;
 });

@@ -108,3 +108,16 @@ def test_freier_tag_nach_eberstadt_ohne_campus():
     w["anpassungen"][so.isoformat()].pop("hin_nach")
     t = wuensche.tag(so, w, {})
     assert t.frei and "Campus" in t.warnungen[0]
+
+
+def test_formular_schritte_nutzlast(monkeypatch):
+    """So schickt das Schritt-für-Schritt-Formular: alle Felder, Leeres als ""."""
+    from zugbot import web
+    leer = {k: "" for k in ("an", "los_ab", "rueck_ab", "heim_bis", "campus", "hin_von", "hin_nach", "rueck_von", "rueck_nach")}
+    jetzt = datetime(HEUTE.year, HEUTE.month, HEUTE.day, 20, 0, tzinfo=TZ)
+    web.anpassen({**leer, "datum": D.isoformat(), "an": "07:00", "rueck_ab": "14:20", "rueck_nach": "eberstadt"}, jetzt)
+    a = wuensche.anpassung(wuensche.laden(), D)
+    assert a["an"] == "07:00" and a["rueck_ab"] == "14:20" and a["rueck_nach"] == "eberstadt" and not a.get("campus")
+    web.anpassen({**leer, "datum": D.isoformat(), "campus": "stadtmitte"}, jetzt)
+    a = wuensche.anpassung(wuensche.laden(), D)
+    assert a["campus"] == "stadtmitte" and not a.get("an") and not a.get("rueck_nach")

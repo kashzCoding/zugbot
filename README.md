@@ -87,8 +87,12 @@ Abfahrt als pünktlich, vorher steht „Fahrplan“.
 
 ## Eigene Zeiten für einen Tag
 
-Wenn du z. B. morgen erst um 10:00 da sein willst: im Dashboard unten
-„Zeiten anpassen“ aufklappen, Tag wählen, Zeiten eintragen, Speichern. Oder im Terminal:
+Wenn du z. B. morgen erst um 10:00 da sein willst: im Dashboard „Zeiten anpassen“.
+Das geht Schritt für Schritt: **Tag** antippen → **Hinfahrt** (wie Stundenplan,
+ankommen um oder losfahren ab, dazu wohin) → **Rückfahrt** (noch offen, losfahren ab
+oder spätestens ankommen um) → **Prüfen** und Speichern. Danach führt „Weiteren Tag
+anpassen“ direkt zum nächsten Tag. Pro Tag gibt es einen Campus, die Rückfahrt bietet
+deshalb den Campus der Hinfahrt an. Oder im Terminal:
 
 ```bash
 zugbot anpassen --datum morgen --an 10:00                 # da sein um 10:00
