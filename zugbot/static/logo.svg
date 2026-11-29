@@ -1,13 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Zug-Bot">
-  <!-- Zug-Bot-Logo: der Pendelweg als Linie, grob nach der echten Lage.
-       Gelnhausen (oben rechts, Ring) -> Frankfurt (Umstieg, links) -> Darmstadt (Ziel, orange). -->
-  <rect width="512" height="512" rx="116" fill="#3a2fd6"/>
-  <path d="M384 136 C300 148 176 156 158 236 C142 306 214 352 318 372"
-        fill="none" stroke="#ffffff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Start: Gelnhausen -->
-  <circle cx="384" cy="136" r="34" fill="#3a2fd6" stroke="#ffffff" stroke-width="20"/>
-  <!-- Umstieg: Frankfurt -->
-  <circle cx="158" cy="236" r="22" fill="#3a2fd6" stroke="#ffffff" stroke-width="14"/>
-  <!-- Ziel: Darmstadt -->
-  <circle cx="334" cy="374" r="46" fill="#ffb547"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#ff6a2b"/>
+<rect x="136" y="86" width="240" height="300" rx="70" fill="#121110"/>
+<rect x="172" y="132" width="168" height="96" rx="24" fill="#f1ede3"/>
+<circle cx="196" cy="300" r="22" fill="#ffd23f"/><circle cx="316" cy="300" r="22" fill="#ffd23f"/>
+<path d="M190 386 L150 440 M322 386 L362 440" stroke="#121110" stroke-width="26" stroke-linecap="round"/>
+<path d="M128 440 H384" stroke="#121110" stroke-width="22" stroke-linecap="round"/>
 </svg>

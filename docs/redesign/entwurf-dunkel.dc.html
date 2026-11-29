@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Zug-Bot, Offline-Orange dunkel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+button{font-family:inherit;cursor:pointer}
+.tn{font-variant-numeric:tabular-nums}
+@keyframes puls{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.puls{animation:puls 2s infinite}
+.karte{transition:transform .45s cubic-bezier(.2,.9,.25,1)}
+</style>
+</helmet>
+<div class="tn" style="width:390px;height:2300px;box-sizing:border-box;background:{{t.bg}};color:{{t.text}};font-family:Figtree,system-ui,sans-serif;padding:52px 16px 32px;display:flex;flex-direction:column;gap:12px;overflow:hidden">
+
+  <header style="display:flex;justify-content:space-between;align-items:center;padding:0 4px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <svg width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Zug-Bot"><rect width="32" height="32" rx="9" fill="{{t.logo}}"/><path d="M22 8.5 C17 10 15 12 13.5 15 S11 21 10.5 24" fill="none" stroke="{{t.logoStrich}}" stroke-width="2.2" stroke-linecap="round"/><circle cx="22.5" cy="8.5" r="2.6" fill="{{t.logo}}" stroke="{{t.logoStrich}}" stroke-width="2"/><circle cx="13.6" cy="15" r="1.8" fill="{{t.logo}}" stroke="{{t.logoStrich}}" stroke-width="1.6"/><circle cx="10.5" cy="24" r="2.8" fill="{{t.logoPunkt}}"/></svg>
+      <span style="font-size:16px;font-weight:700">Montag, 30. November</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:7px;font-size:13px;color:{{t.grau}}">
+      <span class="puls" style="width:8px;height:8px;border-radius:50%;background:#22c55e"></span>Live · geprüft 06:12
+    </div>
+  </header>
+
+  <section aria-live="polite" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;padding:0 4px">
+      <span style="font-size:28px;font-weight:900;letter-spacing:-0.02em">Los in {{minuten}} min</span>
+      <span style="font-size:14px;color:{{t.grau}}">an 08:12 · Lichtwiese</span>
+    </div>
+    <div style="position:relative;height:312px">
+      <sc-for list="{{karten}}" as="k" hint-placeholder-count="3">
+        <button class="karte" onClick="{{k.pick}}" style="position:absolute;left:0;right:0;top:0;height:220px;border:0;border-radius:24px;background:{{k.bg}};color:{{k.fg}};padding:20px;text-align:left;transform:{{k.trans}};z-index:{{k.z}};box-shadow:{{t.schatten}};display:flex;flex-direction:column;justify-content:space-between">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:15px;font-weight:800;border:2px solid {{k.fg}};border-radius:8px;padding:2px 8px">{{k.linie}}</span>
+              <sc-if value="{{k.mitStatus}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:800;background:{{t.warn}};color:#121110;padding:3px 8px;border-radius:999px">{{k.status}}</span></sc-if>
+            </div>
+            <span style="font-size:13px;font-weight:700;opacity:.85">{{k.schritt}}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end">
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:13px;font-weight:700;opacity:.85">{{k.von}}</span>
+              <span style="font-size:40px;font-weight:900;letter-spacing:-0.03em;line-height:1">{{k.ab}}</span>
+              <span style="font-size:15px;font-weight:600">→ {{k.nach}} · an {{k.an}}</span>
+            </div>
+            <div style="background:{{k.tileBg}};color:{{k.tileFg}};border-radius:12px;padding:6px 12px;display:flex;flex-direction:column;align-items:center">
+              <span style="font-size:11px;font-weight:800">{{k.gleisLabel}}</span><span style="font-size:30px;font-weight:900;line-height:1">{{k.gleis}}</span>
+            </div>
+          </div>
+        </button>
+      </sc-for>
+    </div>
+    <sc-if value="{{spaet}}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:{{t.orangeFlaeche}};border:1px solid {{t.warnRand}};border-radius:16px;padding:12px 14px">
+        <span style="font-size:14px;font-weight:600;line-height:1.3">Anschluss nicht bekommen?<br><strong>RB 82 07:56</strong></span>
+        <button style="height:44px;padding:0 14px;border:0;border-radius:12px;background:{{t.blau}};color:{{t.aufBlau}};font-size:14px;font-weight:800;white-space:nowrap">RB 82 nehmen</button>
+      </div>
+    </sc-if>
+  </section>
+
+  <div role="tablist" style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:4px;background:{{t.chip}};border-radius:18px;padding:4px">
+    <button role="tab" aria-selected="true" style="height:48px;border:0;border-radius:12px;background:{{t.blau}};color:{{t.aufBlau}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px"><span style="font-size:15px;font-weight:700">Heute</span><span style="font-size:12px;opacity:.85">Mo</span></button>
+    <button role="tab" aria-selected="false" style="height:48px;border:0;border-radius:12px;background:transparent;color:{{t.text}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px"><span style="font-size:15px;font-weight:700">Morgen</span><span style="font-size:12px;color:{{t.grau}}">Di</span></button>
+  </div>
+
+  <section style="background:{{t.karte}};border:1px solid {{t.rand}};border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:16px;font-weight:700">Stundenplan</span>
+      <span style="font-size:13px;font-weight:700;background:{{t.blauFlaeche}};color:{{t.blauText}};padding:4px 10px;border-radius:999px">Lichtwiese</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;font-size:15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.grau}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><strong>08:30</strong> Mathe III, L1|01 K02</span></div>
+    <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:{{t.grau}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.grau}}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Zeiten nach Stundenplan · <a href="#" style="color:{{t.blauText}};font-weight:700;text-decoration:none">ändern</a></span></div>
+    <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:{{t.grau}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.grau}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span>Push um 06:07</span></div>
+  </section>
+
+  <section style="background:{{t.karte}};border:1px solid {{t.rand}};border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <span style="font-size:16px;font-weight:700">Hinfahrt</span>
+      <span style="font-size:13px;color:{{t.grau}}">3 Optionen</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+        <button onClick="{{c.pick}}" aria-pressed="{{c.an}}" style="position:relative;height:60px;border:0;border-radius:12px;background:{{c.bg}};color:{{c.fg}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+          <span style="font-size:18px;font-weight:800">{{c.zeit}}</span>
+          <span style="font-size:12px;font-weight:600;color:{{c.subFarbe}}">{{c.sub}}</span>
+          <sc-if value="{{c.dot}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:#22c55e;border:2px solid {{c.bg}}"></span></sc-if>
+        </button>
+      </sc-for>
+    </div>
+    <span style="font-size:14px;color:{{t.grau}}">an 08:12 · 1 h 35 min · 2 Umstiege</span>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <span style="font-size:13px;font-weight:700;background:{{t.blauFlaeche}};color:{{t.blauText}};padding:4px 10px;border-radius:999px">Wird überwacht</span>
+      <span style="font-size:13px;font-weight:700;background:{{t.gruenFlaeche}};color:{{t.gruen}};padding:4px 10px;border-radius:999px">Empfohlen</span>
+      <sc-if value="{{spaet}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:700;background:{{t.orangeFlaeche}};color:{{t.orangeText}};padding:4px 10px;border-radius:999px">Umstieg knapp</span></sc-if>
+    </div>
+    <div style="display:flex;gap:3px;height:6px">
+      <sc-for list="{{segs}}" as="s" hint-placeholder-count="3"><div style="flex:{{s.anteil}};border-radius:99px;background:{{s.farbe}}"></div></sc-for>
+    </div>
+
+    <div style="display:flex;flex-direction:column;margin-top:4px">
+      <sc-for list="{{strahl}}" as="r" hint-placeholder-count="8">
+        <sc-if value="{{r.halt}}" hint-placeholder-val="{{ true }}">
+          <div style="display:grid;grid-template-columns:46px 18px 1fr;column-gap:10px;min-height:46px">
+            <div style="display:flex;flex-direction:column;align-items:flex-end;justify-content:center">
+              <span style="font-size:16px;font-weight:800;color:{{r.zeitFarbe}}">{{r.zeit}}</span>
+              <span style="font-size:12px;color:{{t.grau}};text-decoration:line-through">{{r.plan}}</span>
+            </div>
+            <div style="position:relative;display:flex;align-items:center;justify-content:center">
+              <div style="position:absolute;left:50%;top:0;height:50%;width:4px;margin-left:-2px;background:{{r.oben}}"></div>
+              <div style="position:absolute;left:50%;bottom:0;height:50%;width:4px;margin-left:-2px;background:{{r.unten}}"></div>
+              <span style="position:relative;width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:3px solid {{t.text}};background:{{r.knoten}}"></span>
+            </div>
+            <div style="display:flex;flex-direction:column;justify-content:center;gap:2px;padding:6px 0">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span style="font-size:15px;font-weight:700">{{r.ort}}</span>
+                <sc-if value="{{r.mitGleis}}" hint-placeholder-val="{{ true }}"><span style="font-size:12px;font-weight:800;background:{{r.gleisBg}};color:{{r.gleisFg}};padding:2px 7px;border-radius:6px">Gl. {{r.gleis}}</span></sc-if>
+              </div>
+              <span style="font-size:13px;font-weight:600;color:{{r.subFarbe}}">{{r.sub}}</span>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{r.fahrt}}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid;grid-template-columns:46px 18px 1fr;column-gap:10px;min-height:48px">
+            <span></span>
+            <div style="display:flex;justify-content:center"><div style="width:4px;background:{{r.farbe}}"></div></div>
+            <div style="display:flex;flex-direction:column;justify-content:center;gap:2px;padding:6px 0">
+              <span style="font-size:14px"><strong>{{r.linie}}</strong> Richtung {{r.richtung}}</span>
+              <span style="font-size:13px;color:{{t.grau}}"><span style="font-weight:700;color:{{r.statusFarbe}}">{{r.status}}</span> · {{r.dauer}}</span>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{r.tram}}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid;grid-template-columns:46px 18px 1fr;column-gap:10px">
+            <span></span>
+            <div style="display:flex;justify-content:center"><div style="width:4px;background:{{t.tram}}"></div></div>
+            <div style="background:{{t.tramFlaeche}};border-radius:12px;padding:12px;margin:4px 0;display:flex;flex-direction:column;gap:8px">
+              <span style="font-size:13px;font-weight:700">Tram 2, 3 etwa alle 5 min</span>
+              <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:6px">
+                <sc-for list="{{trams}}" as="m" hint-placeholder-count="4">
+                  <button onClick="{{m.pick}}" aria-pressed="{{m.an}}" style="height:40px;border:2px solid {{m.rand}};border-radius:10px;background:{{m.bg}};color:{{m.fg}};font-size:13px;font-weight:700">{{m.text}}</button>
+                </sc-for>
+              </div>
+              <sc-if value="{{tramGewaehlt}}" hint-placeholder-val="{{ false }}">
+                <button style="height:44px;border:0;border-radius:10px;background:{{t.blau}};color:{{t.aufBlau}};font-size:14px;font-weight:700">{{tramKnopf}}</button>
+                <span style="font-size:12px;font-weight:600;color:{{t.orangeText}}">{{tramZusatz}}</span>
+              </sc-if>
+              <span style="font-size:12px;color:{{t.grau}}">Antippen, um eine andere zu nehmen · gelb = knapp, grau = zu spät</span>
+              <a href="#" style="font-size:13px;font-weight:700;color:{{t.blauText}};text-decoration:none">Weitere Trams laden</a>
+            </div>
+          </div>
+        </sc-if>
+      </sc-for>
+    </div>
+
+    <div style="border-top:1px solid {{t.rand}};padding-top:12px;display:flex;flex-direction:column;gap:2px">
+      <span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:{{t.grau}}">ABFAHRTEN GELNHAUSEN · STAND 06:10</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid {{t.rand}};color:{{t.grau}}">
+        <span style="font-size:14px"><strong>06:37</strong> RE 50 · Gl. 2</span>
+        <span style="font-size:12px;font-weight:700;background:{{t.chip}};padding:3px 8px;border-radius:999px">dein Zug</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid {{t.rand}}">
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <span style="font-size:14px"><strong>06:52</strong> RB 51 · Gl. 1 · Frankfurt</span>
+          <span style="font-size:13px;color:{{t.grau}}">an 08:30 · 18 min später</span>
+        </div>
+        <button style="height:40px;padding:0 14px;border:1.5px solid {{t.blau}};border-radius:10px;background:transparent;color:{{t.blauText}};font-size:13px;font-weight:700">Nehme ich</button>
+      </div>
+      <a href="#" style="padding-top:8px;font-size:13px;font-weight:700;color:{{t.blauText}};text-decoration:none">3 weitere Züge</a>
+    </div>
+  </section>
+
+  <button style="background:{{t.karte}};border:1px solid {{t.rand}};border-radius:18px;padding:16px;display:flex;align-items:center;gap:10px;color:{{t.text}};text-align:left">
+    <span style="font-size:16px;font-weight:700;flex:1">Rückfahrt</span>
+    <span style="font-size:15px;font-weight:700">16:20 → 17:48</span>
+    <span style="font-size:13px;font-weight:700;color:{{t.blauText}}">Details</span>
+  </button>
+  <button style="background:{{t.karte}};border:1px solid {{t.rand}};border-radius:18px;padding:16px;display:flex;align-items:center;gap:10px;color:{{t.text}};text-align:left">
+    <span style="font-size:16px;font-weight:700;flex:1">Meldungen heute · 3</span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.grau}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+
+  <footer style="display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:6px;font-size:12px;color:{{t.grau}};text-align:center">
+    <a href="#" style="font-size:14px;font-weight:700;color:{{t.blauText}};text-decoration:none">Zeiten für andere Tage anpassen</a>
+    <span>Zuletzt geprüft 06:12 Uhr · Seite 3f9a1c2</span>
+    <span>Daten: Transitous, © OpenStreetMap, DB</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dunkel":{"editor":"boolean","default":true},"verspaetung":{"editor":"boolean","default":false},"$preview":{"width":390,"height":2300}}'>
+var THEMEN = {"d": {"bg": "#121110", "karte": "#1c1a18", "rand": "#2e2a26", "text": "#f1ede3", "grau": "#aaa398", "chip": "#262320", "blau": "#ff6a2b", "aufBlau": "#121110", "aufBlauHell": "#121110", "blauText": "#ff8d5c", "blauFlaeche": "#3a2016", "orange": "#ffd23f", "orangeDunkel": "#ffd23f", "orangeText": "#ffd23f", "orangeFlaeche": "#2b2509", "warn": "#ffd23f", "warnRand": "#4a3f10", "gruen": "#6fd39a", "gruenFlaeche": "#15301f", "zug": "#ff6a2b", "tram": "#f1ede3", "tramFlaeche": "#25221e", "logo": "#ff6a2b", "logoStrich": "#121110", "logoPunkt": "#f1ede3", "k1": "#ff6a2b", "k2": "#d9531b", "kFg": "#121110", "kTram": "#f1ede3", "kTramFg": "#121110", "tileBg": "#121110", "tileFg": "#f1ede3", "tileTramBg": "#121110", "tileTramFg": "#f1ede3", "schatten": "0 16px 34px rgba(0,0,0,.55)"}, "h": {"bg": "#f1ede3", "karte": "#fbf9f4", "rand": "#ddd6c8", "text": "#121110", "grau": "#5f5a52", "chip": "#e5dfd2", "blau": "#ff6a2b", "aufBlau": "#121110", "aufBlauHell": "#121110", "blauText": "#b23d0c", "blauFlaeche": "#fde3d6", "orange": "#ffd23f", "orangeDunkel": "#e0b400", "orangeText": "#7a5c00", "orangeFlaeche": "#fdf3c4", "warn": "#ffd23f", "warnRand": "#efd77a", "gruen": "#1a7f37", "gruenFlaeche": "#e3f1e5", "zug": "#ff6a2b", "tram": "#121110", "tramFlaeche": "#ebe5d9", "logo": "#ff6a2b", "logoStrich": "#121110", "logoPunkt": "#121110", "k1": "#ff6a2b", "k2": "#e8591c", "kFg": "#121110", "kTram": "#121110", "kTramFg": "#f1ede3", "tileBg": "#121110", "tileFg": "#f1ede3", "tileTramBg": "#f1ede3", "tileTramFg": "#121110", "schatten": "0 14px 30px rgba(18,17,16,.18)"}};
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sel: 1, tram: null, vorn: 0 }; }
+  renderVals() {
+    var dunkel = this.props.dunkel ?? true;
+    var s = this.props.verspaetung ?? false;
+    var t = dunkel ? THEMEN.d : THEMEN.h;
+    var self = this;
+    var chipDaten = [
+      { zeit: '06:07', sub: 'an 07:50', warn: false },
+      { zeit: s ? '06:41' : '06:37', sub: s ? '+4' : 'an 08:12', warn: s },
+      { zeit: '07:07', sub: '+4', warn: true }
+    ];
+    var chips = chipDaten.map(function (c, i) {
+      var an = i === self.state.sel;
+      return { zeit: c.zeit, sub: c.sub, an: an, dot: i === 1,
+        bg: an ? t.blau : t.chip, fg: an ? t.aufBlau : t.text,
+        subFarbe: an ? t.aufBlau : (c.warn ? t.orangeText : t.grau),
+        pick: function () { self.setState({ sel: i }); } };
+    });
+    var zugLinie = t.zug, tramLinie = t.tram;
+    var segs = [
+      { anteil: 32, farbe: s ? t.orange : zugLinie },
+      { anteil: 32, farbe: zugLinie },
+      { anteil: 13, farbe: tramLinie }
+    ];
+    var leer = 'transparent';
+    var strahl = [
+      { halt: true, zeit: s ? '06:41' : '06:37', plan: s ? '06:37' : '', zeitFarbe: s ? t.orangeText : t.text, ort: 'Gelnhausen', mitGleis: true, gleis: '2', gleisBg: t.blau, gleisFg: t.aufBlau, sub: '', subFarbe: t.grau, oben: leer, unten: zugLinie, knoten: t.text },
+      { fahrt: true, linie: 'RE 50', richtung: 'Frankfurt', status: s ? '+4 min' : 'pünktlich', statusFarbe: s ? t.orangeText : t.gruen, dauer: '32 min', farbe: zugLinie },
+      { halt: true, zeit: '07:20', plan: '', zeitFarbe: t.text, ort: 'Frankfurt Hbf', mitGleis: true, gleis: '9', gleisBg: t.chip, gleisFg: t.text, sub: s ? 'an 07:13 · 7 min Umstieg' : 'an 07:09 · 11 min Umstieg', subFarbe: s ? t.orangeText : t.grau, oben: zugLinie, unten: zugLinie, knoten: t.karte },
+      { fahrt: true, linie: 'RB 82', richtung: 'Darmstadt', status: 'pünktlich', statusFarbe: t.gruen, dauer: '32 min', farbe: zugLinie },
+      { halt: true, zeit: '07:52', plan: '', zeitFarbe: t.text, ort: 'Darmstadt Hbf', mitGleis: true, gleis: '4', gleisBg: t.chip, gleisFg: t.text, sub: '', subFarbe: t.grau, oben: zugLinie, unten: tramLinie, knoten: t.karte },
+      { tram: true },
+      { fahrt: true, linie: 'Tram 3', richtung: 'TU-Lichtwiese', status: 'nach Plan', statusFarbe: t.gruen, dauer: '13 min', farbe: tramLinie },
+      { halt: true, zeit: '08:12', plan: '', zeitFarbe: t.text, ort: 'TU-Lichtwiese/Campus', mitGleis: false, gleis: '', gleisBg: leer, gleisFg: leer, sub: '', subFarbe: t.grau, oben: tramLinie, unten: leer, knoten: t.text }
+    ];
+    var tramDaten = [
+      { text: '07:54 Tram 2', art: 'knapp', an: '08:07' },
+      { text: '07:59 Tram 3', art: 'deine', an: '08:12' },
+      { text: '08:04 Tram 2', art: 'ok', an: '08:17' },
+      { text: '08:09 Tram 3', art: 'ok', an: '08:22' }
+    ];
+    var wahl = this.state.tram;
+    var trams = tramDaten.map(function (m, i) {
+      var deine = m.art === 'deine', gewaehlt = wahl === i;
+      return { text: m.text, an: gewaehlt,
+        bg: deine ? t.blau : t.karte,
+        fg: deine ? t.aufBlau : (m.art === 'knapp' ? t.orangeText : t.text),
+        rand: gewaehlt ? t.text : (deine ? t.blau : t.karte),
+        pick: function () { if (!deine) self.setState({ tram: gewaehlt ? null : i }); } };
+    });
+    var g = wahl !== null ? tramDaten[wahl] : null;
+    var minuten = s ? 27 : 23;
+    var v = {
+      t: t, spaet: s, chips: chips, segs: segs, strahl: strahl, trams: trams,
+      tramGewaehlt: g !== null,
+      tramKnopf: g ? g.text.replace(/^(\S+) (.*)$/, '$2 $1') + ' nehme ich' : '',
+      tramZusatz: g ? 'an ' + g.an + (g.art === 'knapp' ? ' · Umstieg knapp' : '') : '',
+      minuten: minuten,
+      abZeile: s ? '06:41' : '06:37',
+      labels: [{ text: s ? 'RE 50 +4' : 'RE 50', anteil: 32 }, { text: 'RB 82', anteil: 32 }, { text: 'Tram', anteil: 13 }]
+    };
+    var vorn = this.state.vorn;
+    var daten = [
+      { linie: 'RE 50', schritt: 'Schritt 1 von 3', von: 'Gelnhausen', ab: s ? '06:41' : '06:37', nach: 'Frankfurt Hbf', an: s ? '07:13' : '07:09', gleis: '2', gleisLabel: 'GLEIS', bg: t.k1, fg: t.kFg, tram: false, status: s ? '+4' : '' },
+      { linie: 'RB 82', schritt: s ? '7 min Umstieg' : '11 min Umstieg', von: 'Frankfurt Hbf', ab: '07:20', nach: 'Darmstadt Hbf', an: '07:52', gleis: '9', gleisLabel: 'GLEIS', bg: t.k2, fg: t.kFg, tram: false, status: s ? 'knapp' : '' },
+      { linie: 'Tram 3', schritt: 'alle 5 min', von: 'Darmstadt Hbf', ab: '07:59', nach: 'Campus', an: '08:12', gleis: '3', gleisLabel: 'LINIE', bg: t.kTram, fg: t.kTramFg, tram: true, status: '' }
+    ];
+    v.karten = daten.map(function (d, i) {
+      var rang = (i - vorn + 3) % 3;
+      return Object.assign({}, d, {
+        mitStatus: d.status !== '',
+        tileBg: d.tram ? t.tileTramBg : t.tileBg, tileFg: d.tram ? t.tileTramFg : t.tileFg,
+        trans: 'translateY(' + (rang * 46) + 'px) scale(' + (1 - rang * 0.05) + ')',
+        z: 10 - rang,
+        pick: function () { self.setState({ vorn: i }); }
+      });
+    });
+    return v;
+  }
+}
+</script>
+</body>
+</html>

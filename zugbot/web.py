@@ -157,6 +157,37 @@ def fahrt_daten(v: Verbindung, regeln: Regeln, jetzt: datetime) -> dict:
     }
 
 
+def stapel(v: Verbindung, regeln: Regeln) -> list[dict]:
+    """Kopfkarte als Kartenstapel: eine Karte je Fahrzeug.
+
+    "kachel" ist das Gleis (Zug) bzw. die Liniennummer (Tram/Bus), "knapp" steht
+    an der Karte, die man nach einem knappen Umstieg erreichen muss. Mit "ab_iso"
+    und "an_iso" lässt die Seite unterwegs erledigte Abschnitte weg und legt den
+    nächsten Schritt nach vorn."""
+    fahrten = v.fahrten
+    us = bewertung.umstiege(v, regeln)
+    karten = []
+    for i, a in enumerate(fahrten):
+        u = us[i - 1] if i else None
+        tram = a.ist_steig
+        if tram:
+            kachel, kachel_titel = _nummer(a.linie) or a.linie, "LINIE"
+        else:
+            kachel, kachel_titel = a.gleis_ab or "", "GLEIS"
+        plus = max(a.verspaetung_ab, a.verspaetung_an)
+        karten.append({
+            "linie": a.linie, "art": "tram" if tram else "zug",
+            "schritt": f"{u.minuten} min Umstieg" if u else f"Schritt 1 von {len(fahrten)}",
+            "von": texte.kurzname(a.von.name), "ab": f"{a.ab:%H:%M}",
+            "nach": texte.kurzname(a.nach.name), "an": f"{a.an:%H:%M}",
+            "ab_iso": a.ab.isoformat(), "an_iso": a.an.isoformat(),
+            "kachel": kachel, "kachel_titel": kachel_titel,
+            "plus": "fällt aus" if a.ausfall else (f"+{plus}" if plus > 0 else ""),
+            "knapp": bool(u and (not u.reicht or u.minuten < u.minuten_plan)),
+        })
+    return karten
+
+
 def _alternativen(p: Optional[dict], richtung: str, jetzt: datetime) -> list[dict]:
     """Knöpfe aus der Überwachung, solange sie noch Sinn haben."""
     return [a for a in ((p or {}).get("alternativen") or {}).get(richtung, [])
@@ -629,6 +660,7 @@ def dashboard_daten(offen: frozenset = frozenset()) -> dict:
         if v and v.an >= jetzt:
             kopf = fahrt_daten(v, regeln, jetzt)
             kopf.update({"datum": heute.isoformat(), "r": r,
+                         "stapel": stapel(v, regeln), "ziel_kurz": texte.ziel_name(v),
                          "alternativen": [dict(a, text=(
                              f"Anschluss nicht bekommen? {a['linie']} {a['ab']}" + (f", an {a['an']}" if a["an"] else "")
                              if a["art"] == "plan_b" else f"{a['linie']} {a['ab']} doch bekommen?"),

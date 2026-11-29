@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#e9ecf1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1116" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f1ede3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,39 +15,50 @@
 <title>Zug-Bot</title>
 <link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  /* Design "C Fokus". Kontraste geprüft (WCAG AA, Text mind. 4,5:1):
-     Orange #ffb547 nur auf Blau (4,67:1) und als Fläche/Linie; auf Weiß #9a5800 (5,57:1). */
+  /* Design "Offline-Orange". Feste Bedeutung der Farben, nie vermischen:
+     Orange (--deins) = deins oder Aktion, Gelb (--achtung) = achte darauf, Grün (--gut) = gut,
+     Tram/Bus (--tram) = fast schwarz bzw. creme. Auf Orange und Gelb steht immer dunkle Schrift.
+     Kontraste geprüft (WCAG AA, Text mind. 4,5:1). */
   /* Figtree (SIL Open Font License, siehe OFL-Figtree.txt), vom Pi ausgeliefert */
   @font-face { font-family: "Figtree"; src: url("figtree.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
   :root {
-    --bg: #e9ecf1;
-    --karte: #ffffff;
-    --text: #1b1f27;
-    --grau: #5b6270;
-    --chip: #f1f3f6;
-    --linie: #e3e6ec;
-    --akzent: #3a2fd6;
-    --akzent-hell: #d6d3ff;
-    --akzent-flaeche: #ebe9fd;
-    --orange: #ffb547;
-    --orange-text: #9a5800;
-    --orange-flaeche: #fff4e0;
-    --gruen: #1a7f37;
-    --gruen-flaeche: #e6f4ea;
+    --bg: #f1ede3;
+    --karte: #fbf9f4;
+    --text: #121110;
+    --grau: #5f5a52;
+    --chip: #e5dfd2;
+    --linie: #ddd6c8;
+    --deins: #ff6a2b;
+    --auf-deins: #121110;
+    --deins-text: #aa3a0b;      /* Prompt: #b23d0c, etwas dunkler für 4,5:1 auch auf Chip-Grau */
+    --deins-flaeche: #fde3d6;
+    --achtung: #ffd23f;
+    --achtung-text: #7a5c00;
+    --achtung-flaeche: #fdf3c4;
+    --achtung-rand: #efd77a;
+    --gut: #17702f;
+    --gut-flaeche: #e3f1e5;
+    --tram: #121110;
+    --tram-flaeche: #ebe5d9;
+    --k1: #ff6a2b; --k2: #e8591c; --k-tram: #121110; --auf-k-tram: #f1ede3;
+    --kachel: #121110; --auf-kachel: #f1ede3; --kachel-tram: #f1ede3; --auf-kachel-tram: #121110;
     --punkt: #22c55e;
-    --radius: 16px;
-    --akzent-text: #3a2fd6;    /* Akzent als Schrift auf Karten */
-    --flaeche: #ffffff;        /* Reiter, kleine Flächen auf Grau */
-    --schatten: rgba(20,24,40,.10);
+    --radius: 18px;
+    --flaeche: var(--karte);
+    --schatten: rgba(18,17,16,.12);
+    --stapel-schatten: 0 14px 30px rgba(18,17,16,.18);
     color-scheme: light dark;
   }
   /* Dunkel, wenn das Handy dunkel eingestellt ist. Kontraste wie hell mind. 4,5:1. */
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0f1116; --karte: #1a1d24; --text: #eceef3; --grau: #a3aab7; --chip: #262a33;
-      --linie: #2e333d; --akzent-hell: #d6d3ff; --akzent-flaeche: #2b2763; --akzent-text: #b4aeff;
-      --orange-text: #ffb547; --orange-flaeche: #3a2c12; --gruen: #5ad17e; --gruen-flaeche: #15301e;
-      --flaeche: #1a1d24; --schatten: rgba(0,0,0,.45);
+      --bg: #121110; --karte: #1c1a18; --text: #f1ede3; --grau: #aaa398; --chip: #262320; --linie: #2e2a26;
+      --deins-text: #ff8d5c; --deins-flaeche: #3a2016;
+      --achtung-text: #ffd23f; --achtung-flaeche: #2b2509; --achtung-rand: #4a3f10;
+      --gut: #6fd39a; --gut-flaeche: #15301f;
+      --tram: #f1ede3; --tram-flaeche: #25221e;
+      --k2: #d9531b; --k-tram: #f1ede3; --auf-k-tram: #121110; --kachel-tram: #121110; --auf-kachel-tram: #f1ede3;
+      --schatten: rgba(0,0,0,.45); --stapel-schatten: 0 16px 34px rgba(0,0,0,.55);
     }
   }
   * { box-sizing: border-box; }
@@ -59,7 +70,7 @@
     padding: max(16px, env(safe-area-inset-top)) 16px 32px;
   }
   button { font: inherit; color: inherit; }
-  :focus-visible { outline: 3px solid var(--akzent-text); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--deins-text); outline-offset: 2px; }
   [hidden] { display: none !important; }
 
   .seite { max-width: 440px; margin: 0 auto; display: grid; gap: 12px; }
@@ -73,37 +84,60 @@
   @keyframes puls { 70% { box-shadow: 0 0 0 7px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
 
   .karte { scroll-margin-top: 72px; }
-  .karte { background: var(--karte); border-radius: var(--radius); padding: 16px; }
+  .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius); padding: 16px; }
   .karte h2 { font-size: 16px; font-weight: 700; margin: 0; }
   .klein { font-size: 13px; color: var(--grau); }
   .zeile-kopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
-  /* Kopfkarte */
-  .akzent { background: var(--akzent); color: #fff; border-radius: var(--radius); padding: 18px 18px 16px; }
-  .akzent .oben { font-size: 14px; font-weight: 600; color: var(--akzent-hell); }
-  .akzent .gross { font-size: 42px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; margin: 6px 0 8px; }
-  .akzent .zeile { font-size: 15px; font-weight: 500; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
-  .akzent .gleis-marke { background: var(--orange); color: var(--text); border-radius: 7px; padding: 1px 8px; font-weight: 700; font-size: 14px; }
-  .akzent[data-sprung] { cursor: pointer; }
-  .akzent .alt { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.14);
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 600; }
-  .knopf.hell { background: #fff; color: #3a2fd6; white-space: nowrap; flex: none; }
+  /* Kopfkarte: Kartenstapel, eine Karte je Fahrzeug */
+  .akzent { display: grid; gap: 12px; }
+  .k-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 0 4px; flex-wrap: wrap; }
+  .k-kopf .gross { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  .k-kopf .ziel { font-size: 14px; color: var(--grau); font-weight: 500; }
+  .k-unter { font-size: 14px; color: var(--grau); padding: 0 4px; margin-top: -6px; }
+  .k-unter b { color: var(--text); }
+  .stapel { position: relative; }
+  .sk { position: absolute; left: 0; right: 0; top: 0; height: 220px; border: 0; border-radius: 24px; padding: 20px;
+    text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
+    background: var(--k1); color: var(--auf-deins); box-shadow: var(--stapel-schatten);
+    transition: transform .45s cubic-bezier(.2,.9,.25,1); }
+  .sk.zug2 { background: var(--k2); }
+  .sk.tram { background: var(--k-tram); color: var(--auf-k-tram); }
+  .sk .sk-oben, .sk .sk-unten { display: flex; justify-content: space-between; gap: 8px; }
+  .sk .sk-oben { align-items: center; }
+  .sk .sk-unten { align-items: flex-end; }
+  .sk .marken-k { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+  .sk .linie { font-size: 15px; font-weight: 800; border: 2px solid currentColor; border-radius: 8px; padding: 1px 8px; white-space: nowrap; }
+  .sk .marke { font-size: 13px; font-weight: 800; background: var(--achtung); color: #121110; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .sk .schritt { font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .sk .wo { display: grid; gap: 2px; min-width: 0; }
+  .sk .von { font-size: 13px; font-weight: 700; }
+  .sk .ab { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .sk .nach { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sk .kachel { flex: none; background: var(--kachel); color: var(--auf-kachel); border-radius: 12px; padding: 6px 12px;
+    display: flex; flex-direction: column; align-items: center; min-width: 56px; }
+  .sk.tram .kachel { background: var(--kachel-tram); color: var(--auf-kachel-tram); }
+  .sk .kachel small { font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+  .sk .kachel b { font-size: 30px; font-weight: 800; line-height: 1; }
+  .k-leer { background: var(--karte); border: 1px solid var(--linie); border-radius: 24px; padding: 20px; }
+  .k-leer .oben { font-size: 14px; font-weight: 600; color: var(--grau); }
+  .k-leer .gross { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin: 4px 0; }
+  .k-leer .zeile { font-size: 15px; color: var(--grau); }
+  .akzent[data-sprung] .k-leer { cursor: pointer; }
+  .akzent .alt { padding: 12px 14px; border-radius: 16px; background: var(--achtung-flaeche); border: 1px solid var(--achtung-rand);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .akzent .alt .knopf { border-radius: 12px; min-height: 44px; white-space: nowrap; flex: none; }
+  @media (prefers-reduced-motion: reduce) { .sk { transition: none; } }
   .ziehen { text-align: center; font-size: 13px; color: var(--grau); font-weight: 600; overflow: hidden; height: 0; transition: height .15s; }
-  .tafel-zeile .knapp { color: var(--orange-text); font-weight: 700; }
-  .akzent .hinweis { font-size: 13px; color: var(--akzent-hell); margin-top: 6px; }
-  .balken { display: flex; gap: 4px; margin-top: 16px; height: 8px; }
-  .balken span { background: rgba(255,255,255,.85); border-radius: 4px; min-width: 6px; }
-  .balken span.spaet { background: var(--orange); }
-  .beschriftung { display: flex; gap: 4px; margin-top: 6px; font-size: 12px; font-weight: 600; }
-  .beschriftung span { min-width: 6px; overflow: hidden; white-space: nowrap; text-overflow: clip; }
-  .beschriftung span.spaet { color: var(--orange); }
+  .tafel-zeile .knapp { color: var(--achtung-text); font-weight: 700; }
 
   /* Reiter Heute/Morgen */
-  .reiter { display: flex; background: var(--flaeche); border-radius: 999px; padding: 4px; gap: 4px; }
+  .reiter { display: flex; background: var(--chip); border-radius: 18px; padding: 4px; gap: 4px; }
   .reiter { position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 5; box-shadow: 0 4px 14px var(--schatten); }
-  .reiter button { flex: 1; border: 0; background: none; border-radius: 999px; padding: 9px 8px; font-size: 15px; font-weight: 700; color: var(--grau); cursor: pointer; }
-  .reiter button[aria-selected="true"] { background: var(--akzent); color: #fff; }
-  .reiter small { display: block; font-size: 12px; font-weight: 500; opacity: .85; }
+  .reiter button { flex: 1; border: 0; background: none; border-radius: 12px; min-height: 48px; padding: 6px 8px; font-size: 15px; font-weight: 700; color: var(--text); cursor: pointer; }
+  .reiter button[aria-selected="true"] { background: var(--deins); color: var(--auf-deins); }
+  .reiter small { display: block; font-size: 12px; font-weight: 500; color: var(--grau); }
+  .reiter button[aria-selected="true"] small { color: inherit; }
   .tage { display: grid; gap: 12px; }
   .tag { display: grid; gap: 12px; align-content: start; min-width: 0; }
   .tag:not(.aktiv) { display: none; }
@@ -114,64 +148,64 @@
     .tage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
     .tag:not(.aktiv) { display: grid; }
     .tag-titel { display: block; }
+    .akzent { max-width: 440px; }      /* Stapel nicht auf 900 px auseinanderziehen */
   }
 
   /* Tageskarte */
   .info { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 7px; font-size: 14px; }
   .info li { display: flex; gap: 8px; align-items: center; }
   .info li svg { flex: none; color: var(--grau); }
-  .info li svg.warn-icon { color: var(--orange-text); }
+  .info li svg.warn-icon { color: var(--achtung-text); }
   .info .fett { font-weight: 600; }
-  .campus-chip { background: var(--akzent-flaeche); color: var(--akzent-text); border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
-  .link { border: 0; background: none; padding: 0; color: var(--akzent-text); font-weight: 700; font-size: 14px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .campus-chip { background: var(--deins-flaeche); color: var(--deins-text); border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .link { border: 0; background: none; padding: 0; color: var(--deins-text); font-weight: 700; font-size: 14px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 
   /* Zeit-Chips */
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .zchip { border: 0; background: var(--chip); border-radius: 12px; padding: 6px 11px 5px; cursor: pointer; text-align: left; min-width: 64px; position: relative; }
   .zchip b { display: block; font-size: 16px; font-weight: 800; }
   .zchip span { display: block; font-size: 11px; color: var(--grau); font-weight: 600; }
-  .zchip span.warn, .zchip span.spaet { color: var(--orange-text); }
+  .zchip span.warn, .zchip span.spaet { color: var(--achtung-text); }
   .karte.erledigt { opacity: .65; }
-  .tafel .wohin .heim { color: var(--text, #14161c); font-size: 13px; }
+  .tafel .wohin .heim { color: var(--text); font-size: 13px; }
   .tafel .wohin .heim.keine { color: var(--grau); }
-  .akzent .schritt { font-size: 20px; font-weight: 700; margin-top: 2px; }
   .meldungen { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
   .meldungen li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; font-size: 14px; }
-  .meldungen .um { color: var(--grau, #6b7280); font-variant-numeric: tabular-nums; }
-  .meldungen .text { display: block; white-space: pre-line; color: var(--grau, #6b7280); }
-  .meldungen li.wichtig b { color: var(--orange-text, #9a5800); }
-  .zchip span.ok { color: var(--gruen); }
-  .zchip[aria-pressed="true"] span.warn, .zchip[aria-pressed="true"] span.spaet { color: var(--orange); }
-  .zchip[aria-pressed="true"] span.ok { color: var(--akzent-hell); }
+  .meldungen .um { color: var(--grau); font-variant-numeric: tabular-nums; }
+  .meldungen .text { display: block; white-space: pre-line; color: var(--grau); }
+  .meldungen li.wichtig b { color: var(--achtung-text); }
+  .zchip span.ok { color: var(--gut); }
+  .zchip[aria-pressed="true"] span.warn, .zchip[aria-pressed="true"] span.spaet { color: var(--auf-deins); }
+  .zchip[aria-pressed="true"] span.ok { color: var(--auf-deins); }
   .zu { width: 100%; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .zu .titel-zu { display: block; font-size: 16px; font-weight: 700; margin-bottom: 2px; }
   .zu .zeit-kurz { font-size: 17px; font-weight: 800; }
-  .zu .mehr { color: var(--akzent-text); font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .zu .mehr { color: var(--deins-text); font-weight: 700; font-size: 14px; white-space: nowrap; }
   .lage { font-size: 13px; font-weight: 600; }
-  .lage.warn, .lage.spaet { color: var(--orange-text); }
-  .lage.ok { color: var(--gruen); }
+  .lage.warn, .lage.spaet { color: var(--achtung-text); }
+  .lage.ok { color: var(--gut); }
   .tafel { margin-top: 16px; border-top: 1px solid var(--linie); padding-top: 12px; }
   .tafel h3 { font-size: 14px; margin: 0 0 8px; }
   .tafel-zeile { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--linie); font-size: 14px; }
   .tafel-zeile:last-child { border-bottom: 0; }
   .tafel-zeile .t { font-weight: 800; }
   .tafel-zeile .t s { display: block; font-size: 11px; font-weight: 500; color: var(--grau); }
-  .tafel-zeile .t.spaet { color: var(--orange-text); }
+  .tafel-zeile .t.spaet { color: var(--achtung-text); }
   .tafel-zeile.deiner { padding: 4px 0; color: var(--grau); }
   .tafel-zeile .wohin span.gl, .tafel .wohin .heim span.vgl { display: inline; font-size: inherit; overflow: visible; }
   .tafel-zeile .wohin span.zug { font-size: 14px; color: var(--text); }
   .tafel-unter { margin: -6px 0 4px; }
-  .tafel-zeile .gl-neu, .chip.warn { color: var(--orange-text); font-weight: 700; }
+  .tafel-zeile .gl-neu, .tafel-zeile .wohin span.gl-neu, .chip.warn { color: var(--achtung-text); font-weight: 700; }
   .tafel .wohin .heim { white-space: normal; }      /* Vergleich darf umbrechen, nie abgeschnitten */
   .tafel .wohin .heim .vgl { font-weight: 700; color: var(--grau); white-space: nowrap; }
-  .tafel .wohin .heim .vgl.frueher { color: var(--gruen); }
+  .tafel .wohin .heim .vgl.frueher { color: var(--gut); }
   .tafel > .link { margin-top: 4px; padding: 8px 0; }
   .tafel-zeile .wohin { min-width: 0; }
   .tafel-zeile .wohin b { font-weight: 700; }
   .tafel-zeile .wohin span { display: block; font-size: 12px; color: var(--grau); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .knopf.klein { padding: 9px 14px; font-size: 13px; min-height: 38px; }
-  .zchip[aria-pressed="true"] { background: var(--akzent); color: #fff; }
-  .zchip[aria-pressed="true"] span { color: var(--akzent-hell); }
+  .zchip[aria-pressed="true"] { background: var(--deins); color: var(--auf-deins); }
+  .zchip[aria-pressed="true"] span { color: var(--auf-deins); }
   .zchip.ueberwacht::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--punkt); }
 
   .auswahl { margin-top: 14px; touch-action: pan-y; }
@@ -179,12 +213,15 @@
   .gross-zeit .pfeil { color: var(--grau); font-weight: 500; font-size: 20px; }
   .marken { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
   .chip { background: var(--chip); color: var(--grau); border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; }
-  .chip.ueberwacht { background: var(--akzent-flaeche); color: var(--akzent-text); }
-  .chip.empfohlen { background: var(--gruen-flaeche); color: var(--gruen); }
-  .chip.warn { background: var(--orange-flaeche); color: var(--orange-text); }
+  .chip.ueberwacht { background: var(--deins-flaeche); color: var(--deins-text); }
+  .chip.empfohlen { background: var(--gut-flaeche); color: var(--gut); }
+  .chip.warn { background: var(--achtung-flaeche); color: var(--achtung-text); }
+  .chip.gleis { background: var(--deins); color: var(--auf-deins); font-weight: 800; border-radius: 6px; }
+  .chip.gleis.warn { background: var(--achtung); color: #121110; }
+  .knopf.umrandet { background: transparent; color: var(--deins-text); border: 1.5px solid var(--deins); border-radius: 10px; }
   .wahl { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
   .knopf { border: 0; border-radius: 999px; padding: 10px 18px; font-size: 14px; font-weight: 700; cursor: pointer; }
-  .knopf.primaer { background: var(--akzent); color: #fff; }
+  .knopf.primaer { background: var(--deins); color: var(--auf-deins); }
   .knopf.zweit { background: var(--chip); color: var(--text); }
   .knopf:disabled { opacity: .6; cursor: default; }
   .wisch-hinweis { font-size: 12px; color: var(--grau); }
@@ -192,43 +229,43 @@
 
   /* Balken in der Karte */
   .mini-balken { display: flex; gap: 3px; height: 6px; margin-top: 12px; }
-  .mini-balken span { background: var(--akzent); border-radius: 3px; min-width: 4px; }
-  .mini-balken span.tram { background: var(--orange); }
-  .mini-balken span.spaet { background: var(--orange-text); }
+  .mini-balken span { background: var(--deins); border-radius: 3px; min-width: 4px; }
+  .mini-balken span.tram { background: var(--tram); }
+  .mini-balken span.spaet { background: var(--achtung); }
 
   /* Zeitstrahl */
   .strahl { display: grid; grid-template-columns: 46px 18px minmax(0, 1fr); column-gap: 10px; margin-top: 16px; }
   .strahl .zeit { text-align: right; font-weight: 700; font-size: 15px; line-height: 1.25; }
   .strahl .zeit small { display: block; font-size: 12px; font-weight: 500; color: var(--grau); }
-  .strahl .zeit .spaet { color: var(--orange-text); }
+  .strahl .zeit .spaet { color: var(--achtung-text); }
   .strahl .zeit s { display: block; font-size: 11px; color: var(--grau); font-weight: 500; }
   .schiene { position: relative; }
   .schiene::before, .schiene::after { content: ""; position: absolute; left: 7px; width: 4px; }
   .schiene::before { top: 0; height: 10px; background: var(--oben, transparent); }
   .schiene::after { top: 10px; bottom: 0; background: var(--unten, transparent); }
-  .schiene i { position: absolute; left: 2px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--karte); border: 3px solid var(--rand, var(--akzent)); z-index: 1; }
-  .schiene.ziel i { background: var(--rand, var(--akzent)); }
+  .schiene i { position: absolute; left: 2px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--karte); border: 3px solid var(--rand, var(--deins)); z-index: 1; }
+  .schiene.ziel i { background: var(--rand, var(--deins)); }
   .fahrt .schiene::before { height: 100%; background: var(--farbe); }
   .fahrt .schiene::after { display: none; }
   .halt-text { padding-bottom: 4px; min-width: 0; }
   .halt-text .ort { font-weight: 700; font-size: 15px; }
   .halt-text .unter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 3px; font-size: 13px; color: var(--grau); }
-  .halt-text .warn { color: var(--orange-text); font-weight: 600; }
+  .halt-text .warn { color: var(--achtung-text); font-weight: 600; }
   .fahrt-text { padding: 8px 0 14px; font-size: 13px; color: var(--grau); min-width: 0; }
   .fahrt-text b { color: var(--text); font-size: 14px; font-weight: 700; }
-  .fahrt-text .ok { color: var(--gruen); font-weight: 600; }
-  .fahrt-text .spaet, .fahrt-text .ausfall { color: var(--orange-text); font-weight: 600; }
-  .stadt { margin-top: 8px; padding: 9px 11px; border-radius: 12px; background: var(--orange-flaeche); font-size: 13px; color: var(--grau); }
+  .fahrt-text .ok { color: var(--gut); font-weight: 600; }
+  .fahrt-text .spaet, .fahrt-text .ausfall { color: var(--achtung-text); font-weight: 600; }
+  .stadt { margin-top: 8px; padding: 9px 11px; border-radius: 12px; background: var(--tram-flaeche); font-size: 13px; color: var(--grau); }
   .stadt b { color: var(--text); }
   .zeiten { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
   .zeiten span { background: var(--flaeche); color: var(--text); border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 600; }
-  .zeiten span.deine, .zeiten button.deine { background: var(--akzent); color: #fff; }
+  .zeiten span.deine, .zeiten button.deine { background: var(--deins); color: var(--auf-deins); }
   .zeiten button { border: 0; background: var(--flaeche); color: var(--text); border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; line-height: inherit; }
   .stadt .zeiten:has(button) { gap: 7px; }
   .stadt .zeiten:has(button) > * { padding: 6px 10px; font-size: 13px; }
   .zeiten button.zu-spaet { color: var(--grau); }
-  .zeiten button.knapp { color: var(--orange-text); }
-  .zeiten button.an { outline: 2px solid var(--akzent); }
+  .zeiten button.knapp { color: var(--achtung-text); }
+  .zeiten button.an { outline: 2px solid var(--text); }
   .tram-wahl { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
   .stadt .link { padding: 6px 0 0; font-size: 13px; }
 
@@ -254,18 +291,18 @@
   .schnell { display: flex; gap: 6px; flex-wrap: wrap; }
   .schnell { margin-top: -6px; }
   .schnell button { border: 0; background: var(--chip); color: var(--text); border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
-  .schnell button[aria-pressed="true"] { background: var(--akzent); color: #fff; }
+  .schnell button[aria-pressed="true"] { background: var(--deins); color: var(--auf-deins); }
   .knoepfe { display: flex; gap: 8px; flex-wrap: wrap; }
   .rzeile { margin-top: 4px; }
   .rzeile .link { font-size: 13px; padding: 6px 0; }
   .meldung { font-size: 13px; font-weight: 600; min-height: 1em; }
-  .meldung.fehler { color: var(--orange-text); }
-  .meldung.ok { color: var(--gruen); }
+  .meldung.fehler { color: var(--achtung-text); }
+  .meldung.ok { color: var(--gut); }
   /* Zeiten anpassen: Schritt für Schritt */
   .wz-stand { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
   .wz-stand button { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; font: inherit; color: var(--grau); font-size: 12px; font-weight: 600; }
   .wz-stand button::before { content: ""; display: block; height: 4px; border-radius: 2px; background: var(--chip); margin-bottom: 5px; }
-  .wz-stand button.fertig::before, .wz-stand button.jetzt::before { background: var(--akzent); }
+  .wz-stand button.fertig::before, .wz-stand button.jetzt::before { background: var(--deins); }
   .wz-stand button.jetzt { color: var(--text); }
   .wz-stand button:disabled { cursor: default; }
   .wz h3 { font-size: 17px; margin: 18px 0 10px; }
@@ -274,12 +311,12 @@
   .wz-tage button { border: 1px solid var(--linie); background: var(--chip); color: var(--text); border-radius: 12px; padding: 9px 10px; text-align: left; cursor: pointer; font: inherit; position: relative; }
   .wz-tage button b { display: block; font-size: 15px; }
   .wz-tage button span { display: block; font-size: 11px; color: var(--grau); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .wz-tage button.an { border-color: var(--akzent); outline: 2px solid var(--akzent); }
-  .wz-tage button.eigen::after { content: ""; position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--akzent); }
+  .wz-tage button.an { border-color: var(--deins); outline: 2px solid var(--deins); }
+  .wz-tage button.eigen::after { content: ""; position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--deins); }
   .wz-wahl { display: grid; gap: 8px; }
   .wz-wahl button { border: 1px solid var(--linie); background: var(--chip); color: var(--text); border-radius: 12px; padding: 12px 14px; text-align: left; cursor: pointer; font: inherit; font-size: 15px; font-weight: 700; }
   .wz-wahl button span { display: block; font-size: 12px; font-weight: 500; color: var(--grau); margin-top: 2px; }
-  .wz-wahl button[aria-pressed="true"] { border-color: var(--akzent); outline: 2px solid var(--akzent); }
+  .wz-wahl button[aria-pressed="true"] { border-color: var(--deins); outline: 2px solid var(--deins); }
   .wz .schnell { margin-top: 8px; }
   .wz-zeit { margin-top: 12px; }
   .wz-zeit input { display: block; width: 100%; font: inherit; font-size: 20px; font-weight: 700; color: var(--text); background: var(--chip);
@@ -298,7 +335,7 @@
   .eigene-liste:empty { display: none; }
   .eigene-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: var(--grau); }
 
-  .stoerung { background: var(--orange-flaeche); color: var(--orange-text); border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 600; }
+  .stoerung { background: var(--achtung-flaeche); color: var(--achtung-text); border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 600; }
   .fuss { font-size: 12px; color: var(--grau); text-align: center; line-height: 1.6; }
   .fuss a { color: var(--grau); }
   @media (prefers-reduced-motion: reduce) { .live.nah .punkt { animation: none; } }
@@ -336,11 +373,11 @@
 </main>
 <script>
 "use strict";
-const ICON = {
-  glocke: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3L4 11zM6.5 14h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  uhr: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 5v3.2l2 1.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
-  ort: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s4.5-4.2 4.5-7.5a4.5 4.5 0 0 0-9 0C3.5 9.8 8 14 8 14z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="6.5" r="1.6" fill="currentColor"/></svg>',
-  warn: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 14 13H2L8 2.5zM8 6.5v3M8 11.3v.2" fill="none" stroke="currentColor" class="warn-icon" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+const ICON = {     // Strich 2, Farbe über currentColor (grau)
+  glocke: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+  uhr: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  ort: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  warn: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="warn-icon" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21.5 20h-19L12 3.5z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>'
 };
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let daten = null, tagIndex = null, schnell = 0, timer = null;
@@ -354,46 +391,81 @@ function setzen(el, html) {      // nur neu zeichnen, wenn sich etwas geändert 
 }
 
 /* ---------- Kopfkarte ---------- */
+/* Welche Stapelkarte vorn liegt: nur hier gemerkt, damit das Neuzeichnen
+   alle 20 s sie nicht zurückspringen lässt. Gilt für genau diese Fahrt. */
+let stapelVorn = {fahrt: "", i: 0};
+function stapelKarten(k) {
+  // unterwegs fallen erledigte Abschnitte weg, die letzte Karte bleibt immer
+  const alle = k.stapel || [];
+  const offen = k.unterwegs ? alle.filter(x => new Date(x.an_iso) > Date.now()) : alle;
+  return offen.length ? offen : alle.slice(-1);
+}
+const stapelSchluessel = (k, karten) => `${k.datum}:${k.r}:${karten.map(x => x.linie + x.ab).join(",")}`;
+function stapelRang(i, n, vorn) { return (i - vorn + n) % n; }
+function stapelLage(rang) { return `transform:translateY(${rang * 46}px) scale(${1 - rang * 0.05});z-index:${10 - rang}`; }
+
 function akzent(d) {
   const k = d.kopf, el = document.getElementById("akzent");
   if (k.leer) {
-    setzen(el, `<div class="oben">Heute</div><div class="gross">${esc(k.leer)}</div>`
-      + (k.zeile ? `<div class="zeile">${esc(k.zeile)}</div>` : ""));
+    setzen(el, `<div class="k-leer"><div class="oben">Heute</div><div class="gross">${esc(k.leer)}</div>`
+      + (k.zeile ? `<div class="zeile">${esc(k.zeile)}</div>` : "") + `</div>`);
     if (k.r) el.dataset.sprung = `${k.datum}:${k.r}`; else delete el.dataset.sprung;
     return;
   }
-  const balken = k.segmente.map(s => `<span class="${s.verspaetet ? "spaet" : ""}" style="flex:${s.anteil}"></span>`).join("");
-  const text = k.segmente.map(s => `<span class="${s.verspaetet ? "spaet" : ""}" style="flex:${s.anteil}">${esc(s.kurz)}${s.plus ? " " + esc(s.plus) : ""}</span>`).join("");
   // Minuten zählt die Seite selbst (akzent läuft alle 20 s), nicht erst beim nächsten Abruf
   const min = iso => Math.round((new Date(iso) - Date.now()) / 60000);
   const dauer = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
-  let oben = "Heute · " + k.richtung, gross, zeile;
-  if (k.unterwegs && k.schritt) {       // unterwegs: nur der nächste Schritt
+  let gross, unter = "";
+  if (k.unterwegs && k.schritt) {       // unterwegs: der nächste Schritt
     const m = min(k.schritt.zeit_iso), s = k.schritt;
-    oben = `Heute · ${k.richtung} · ${k.zu_hause ? "zu Hause" : "am Ziel"} ${k.an}`;
     gross = m > 0 ? `In ${dauer(m)}` : "Jetzt";
-    zeile = `<div class="schritt">${esc(s.titel)}</div>
-      <div class="zeile"><span>${esc(s.text)}</span>${s.gleis ? `<span class="gleis-marke">${esc(s.gleis)}</span>` : ""}</div>`;
+    unter = `<div class="k-unter"><b>${esc(s.titel)}</b> · ${esc(s.text)}</div>`;
   } else {
     const m = k.ab_iso ? min(k.ab_iso) : NaN;
     gross = k.los === "angekommen" ? "Angekommen" : m > 0 && m < 180 ? `Los in ${dauer(m)}` : m <= 0 ? "Jetzt los" : `Los um ${k.ab}`;
-    zeile = `<div class="zeile"><span>${gross.includes(k.ab) ? "" : esc(k.ab) + " "}ab ${esc(k.von)}</span>${k.gleis ? `<span class="gleis-marke">${esc(k.gleis)}</span>` : ""}<span>an ${esc(k.an)}</span></div>`;
   }
-  setzen(el, `<div class="oben">${esc(oben)}</div>
-    <div class="gross">${esc(gross)}</div>
-    ${zeile}
-    ${k.hinweis ? `<div class="hinweis">${esc(k.hinweis)}</div>` : ""}
-    <div class="balken" aria-hidden="true">${balken}</div>
-    <div class="beschriftung" aria-hidden="true">${text}</div>
+  const ziel = k.zu_hause ? `zu Hause ${k.an}` : `an ${k.an}${k.ziel_kurz ? " · " + k.ziel_kurz : ""}`;
+  const karten = stapelKarten(k), n = karten.length, fahrt = stapelSchluessel(k, karten);
+  // vorn: unterwegs das nächste Fahrzeug, in das du einsteigst (das, in dem du sitzt, rückt nach hinten)
+  if (stapelVorn.fahrt !== fahrt || stapelVorn.i >= n) {
+    const naechste = k.unterwegs ? karten.findIndex(x => new Date(x.ab_iso) > Date.now()) : 0;
+    stapelVorn = {fahrt, i: naechste < 0 ? 0 : naechste};
+  }
+  let zug = 0;
+  const stapel = karten.map((x, i) => {
+    const tram = x.art === "tram", art = tram ? "tram" : zug++ % 2 ? "zug2" : "";
+    const rang = stapelRang(i, n, stapelVorn.i);
+    const marken = (x.plus ? `<span class="marke">${esc(x.plus)}</span>` : "") + (x.knapp ? `<span class="marke">knapp</span>` : "");
+    return `<button type="button" class="sk ${art}" data-stapel="${i}" style="${stapelLage(rang)}"
+        aria-label="${esc(`${x.linie}, ${x.ab} ab ${x.von}, an ${x.an} ${x.nach}${x.plus ? ", " + x.plus : ""}${x.knapp ? ", knapp" : ""}`)}">
+      <span class="sk-oben"><span class="marken-k"><span class="linie">${esc(x.linie)}</span>${marken}</span>
+        <span class="schritt">${esc(x.schritt)}</span></span>
+      <span class="sk-unten"><span class="wo"><span class="von">${esc(x.von)}</span><span class="ab">${esc(x.ab)}</span>
+        <span class="nach">→ ${esc(x.nach)} · an ${esc(x.an)}</span></span>
+        ${x.kachel ? `<span class="kachel"><small>${esc(x.kachel_titel)}</small><b>${esc(x.kachel)}</b></span>` : ""}</span>
+    </button>`;
+  }).join("");
+  setzen(el, `<div class="k-kopf"><span class="gross">${esc(gross)}</span><span class="ziel">${esc(ziel)}</span></div>
+    ${unter}
+    ${k.hinweis ? `<div class="k-unter">${esc(k.hinweis)}</div>` : ""}
+    ${n ? `<div class="stapel" style="height:${220 + (n - 1) * 46}px">${stapel}</div>` : ""}
     ${(k.alternativen || []).map(a => `<div class="alt"><span>${esc(a.text)}</span>
-      <button type="button" class="knopf hell klein" data-zug="${esc(a.pt)}" data-linie="${esc(a.linie)}"
+      <button type="button" class="knopf primaer klein" data-zug="${esc(a.pt)}" data-linie="${esc(a.linie)}"
         data-datum="${esc(k.datum)}" data-richtung="${esc(k.r)}" data-knopf="${esc(a.knopf)}">${esc(a.knopf)}</button></div>`).join("")}`);
   el.dataset.sprung = k.r ? `${k.datum}:${k.r}` : "";
   if (!k.r) delete el.dataset.sprung;
 }
+/* Tipp auf den Stapel: vordere Karte = zur Fahrt, hintere = nach vorn holen.
+   Nur transform ändern (nicht neu zeichnen), damit die Karte sichtbar nach vorn gleitet. */
+function stapelTipp(i) {
+  const karten = [...document.querySelectorAll("#akzent [data-stapel]")], n = karten.length;
+  if (stapelRang(i, n, stapelVorn.i) === 0) { zurFahrt(`${daten.kopf.datum}:${daten.kopf.r}`); return; }
+  stapelVorn.i = i;
+  karten.forEach((b, j) => { b.style.cssText = stapelLage(stapelRang(j, n, i)); });
+}
 
 /* ---------- Zeitstrahl ---------- */
-const farbe = a => a.steig ? "var(--orange)" : "var(--akzent)";
+const farbe = a => a.steig ? "var(--tram)" : "var(--deins)";
 
 function strahl(o, datum, richtung) {
   let html = "";
@@ -406,7 +478,7 @@ function strahl(o, datum, richtung) {
     // Am Umstieg: Ankunft und Umstiegszeit in einer Zeile neben dem Ort statt drei Zeiten übereinander
     const umstieg = h.umstieg ? `<span class="${h.umstieg_warn ? "warn" : ""}">${h.an && !h.ziel ?
       `an <span class="${h.an_spaet ? "warn" : ""}">${esc(h.an)}</span> · ` : ""}${esc(h.umstieg)}</span>` : "";
-    const unter = [h.gleis ? `<span class="chip ${h.gleis_wechsel ? "warn" : ""}">${esc(h.gleis)}</span>` : "", umstieg].join("");
+    const unter = [h.gleis ? `<span class="chip gleis ${h.gleis_wechsel ? "warn" : ""}">${esc(h.gleis)}</span>` : "", umstieg].join("");
     const st = o.stadt && o.stadt.halt === i &&
       (o.stadt.fahrten.length > 1 || o.stadt.fahrten.some(f => f.waehlbar)) ? stadtBox(o.stadt, datum, richtung) : "";
     html += `<div class="zeit">${zeit}</div><div class="schiene ${h.ziel ? "ziel" : ""}" style="${stil}"><i></i></div>
@@ -435,7 +507,7 @@ function stadtBox(st, datum, richtung) {
       data-linie="${esc(gewaehlt.linie)}" data-datum="${esc(datum)}" data-richtung="${esc(richtung)}"
       data-knopf="${esc(gewaehlt.linie)} ${esc(gewaehlt.ab)} nehme ich">${esc(gewaehlt.linie)} ${esc(gewaehlt.ab)} nehme ich</button>
       <span class="klein">${esc(zusatz(gewaehlt))}</span></div>` : "";
-  const legende = [st.fahrten.some(f => f.knapp) ? "orange = Umstieg knapp" : "",
+  const legende = [st.fahrten.some(f => f.knapp) ? "gelb = Umstieg knapp" : "",
                    st.fahrten.some(f => f.zu_spaet) ? (richtung === "hin" ? "grau = zu spät" : "grau = Zug schon weg") : ""].filter(Boolean);
   const hinweis = st.fahrten.some(f => f.waehlbar) && !gewaehlt ?
     `<div class="klein" style="margin-top:6px">Antippen, um eine andere zu nehmen${legende.length ? ` · ${legende.join(", ")}` : ""}</div>` : "";
@@ -477,7 +549,7 @@ function tafelZeile(t, z, datum, richtung) {
         : z.heim === "" ? `<span class="heim keine">keine Weiterfahrt gefunden</span>`
         : `<span class="heim keine">Ankunft wird berechnet …</span>`}</span>
     ${z.ausfall ? `<span class="lage warn">fällt aus</span>` :
-      `<button type="button" class="knopf zweit klein" data-zug="${esc(z.pt)}" data-linie="${esc(z.linie)}"
+      `<button type="button" class="knopf umrandet klein" data-zug="${esc(z.pt)}" data-linie="${esc(z.linie)}"
         data-datum="${esc(datum)}" data-richtung="${esc(richtung)}">Nehme ich</button>`}
   </div>`;
 }
@@ -849,6 +921,8 @@ document.addEventListener("click", async ev => {
     document.getElementById("anpassen").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
     return;
   }
+  const sk = ev.target.closest("[data-stapel]");
+  if (sk && daten) { stapelTipp(+sk.dataset.stapel); return; }
   const tr = ev.target.closest("[data-tram]");
   if (tr) {
     tramWahl = tramWahl === tr.dataset.tram ? "" : tr.dataset.tram;
@@ -959,7 +1033,7 @@ function zurFahrt(key) {
 }
 function meldungBei(el, text, art) {
   const m = document.createElement("span");
-  m.className = "klein"; m.style.color = art === "ok" ? "var(--gruen)" : "var(--orange-text)"; m.textContent = text;
+  m.className = "klein"; m.style.color = art === "ok" ? "var(--gut)" : "var(--achtung-text)"; m.textContent = text;
   m.style.gridColumn = "1 / -1";      // in der Tafel über die ganze Zeile
   el.after(m);
 }

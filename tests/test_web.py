@@ -59,6 +59,15 @@ def test_bilder_nur_mit_schluessel(basis, datei):
     assert status(f"{basis}/{datei}")[0] == 404
 
 
+@pytest.mark.parametrize("datei, typ", [("logo.svg", "image/svg+xml"), ("apple-touch-icon.png", "image/png"),
+                                        ("favicon-32.png", "image/png")])
+def test_bilder_kommen_unveraendert(basis, datei, typ):
+    """Die Seite verweist auf diese Dateien; ausgeliefert wird genau die Datei aus static/."""
+    with urllib.request.urlopen(f"{basis}/{SCHLUESSEL}/{datei}") as r:
+        assert r.headers["Content-Type"] == typ
+        assert r.read() == (web.STATIC / datei).read_bytes()
+
+
 def test_keine_anderen_dateien(basis):
     for pfad in ("index.html/../web.py", "../config.py", "static/logo.svg", "web.py"):
         assert status(f"{basis}/{SCHLUESSEL}/{pfad}")[0] == 404
