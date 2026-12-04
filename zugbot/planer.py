@@ -34,6 +34,12 @@ log = logging.getLogger(__name__)
 NAHVERKEHR_STADT = ["BUS", "TRAM"]   # für das Stück Hbf <-> Schloss/WBP
 
 
+# Fällt der erste Zug aus, bevor du los bist: auch frühere Züge anbieten,
+# frühestens so viele Minuten ab jetzt und höchstens so viel vor dem ausgefallenen.
+AUSFALL_VORLAUF_MIN = 10
+AUSFALL_FRUEHER_MIN = 90
+
+
 @dataclass
 class Ergebnis:
     verbindung: Optional[Verbindung]
@@ -372,8 +378,19 @@ class Planer:
             ohne = [k.wie(k.teile[1:], neu_geplant=True) for k in kandidaten]
             gut = geht(ohne)
             selbst = bool(gut)
-        if not gut:      # Anschluss nach Live-Stand weg: ab dort neu planen
-            gut = [r for r in (self.neu_planen(k, jetzt) for k in kandidaten) if r]
+        if not gut:
+            # Etwas nach deinem Zug klappt nach Live-Stand nicht: nur ab dort neu planen.
+            # Dein Zug selbst bleibt immer. (Früher wurde ab dem Umstieg *vor* ihm neu
+            # geplant, dann stand plötzlich ein anderer Zug im Plan; 04.12., S6 07:28.)
+            for k in kandidaten:
+                ab_dein = k.wie(k.teile[1:], neu_geplant=True) if vorne else k
+                r = self.neu_planen(ab_dein, jetzt)
+                if r is None or not _hat_zug(r, nummer, ab_plan):
+                    continue
+                gut.append(r.wie([Teil(vorne)] + r.teile, neu_geplant=True) if vorne else r)
+        if not gut and kandidaten:
+            # Du sitzt drin: lieber dein Zug mit Warnung als stillschweigend ein anderer
+            gut, knapp = kandidaten, True
         if not gut:
             return None
         beste = max(gut, key=lambda x: bewertung.punkte_rettung(x, self.regeln, v.ziel_zeit))
@@ -450,12 +467,28 @@ class Planer:
         - Reicht ein Umstieg nicht mehr: ab dem Umstiegshalt, zur (verspäteten) Ankunft.
         Bereits gefahrene Abschnitte bleiben für die Anzeige vorne dran.
         """
+        erg = self.rettung(v, jetzt)
+        return erg.verbindung if erg else None
+
+    def rettung(self, v: Verbindung, jetzt: datetime) -> Optional[Ergebnis]:
+        """Wie neu_planen, aber mit allen sinnvollen Möglichkeiten (Ergebnis.optionen).
+
+        Fällt der erste Zug aus und du bist noch nicht los, zählen auch frühere
+        Züge, solange du sie noch schaffst (04.12.: RE 50 06:37 fiel aus, die
+        RB 51 06:28 hätte gepasst, gesucht wurde aber erst ab 06:37)."""
         fahrten = v.fahrten
         start: Optional[tuple[Halt, datetime]] = None
         bis_index = 0   # so viele Fahrten bleiben vorne erhalten
+        anzahl = 4
         for k, a in enumerate(fahrten):
             if a.ausfall and a.ab_plan > jetzt - timedelta(minutes=2):
-                start, bis_index = (a.von, max(jetzt, a.ab_plan)), k
+                if k == 0:
+                    zeit = max(jetzt + timedelta(minutes=AUSFALL_VORLAUF_MIN),
+                               a.ab_plan - timedelta(minutes=AUSFALL_FRUEHER_MIN))
+                    anzahl = 6
+                else:          # unterwegs: ab deiner Ankunft am Umstiegsbahnhof
+                    zeit = max(jetzt, fahrten[k - 1].an)
+                start, bis_index = (a.von, zeit), k
                 break
         if start is None:
             for u in bewertung.umstiege(v, self.regeln):
@@ -475,7 +508,7 @@ class Planer:
         vorne = fahrten[:bis_index]
         kandidaten = []
         for z in ziele:
-            for t in self._suche(halt.id, z, abfahrt=zeit, anzahl=4):
+            for t in self._suche(halt.id, z, abfahrt=zeit, anzahl=anzahl):
                 teile = ([Teil(vorne)] if vorne else []) + [t]
                 kandidaten.append(v.wie(teile, neu_geplant=True, hinweis=""))
         erg = self._waehle(
@@ -484,9 +517,9 @@ class Planer:
             lambda x: None,
             pflicht_frankfurt=False,
         )
-        if erg.verbindung:
-            erg.verbindung.hinweis = f"neu geplant ab {halt.name}"
-        return erg.verbindung
+        for o in erg.optionen:
+            o.hinweis = f"neu geplant ab {halt.name}"
+        return erg
 
 
 def mit_anschluss(kandidaten: list[Verbindung], plan: Verbindung, regeln: Regeln,
@@ -539,6 +572,11 @@ def _nummer(linie: str) -> str:
     """'RE 50' -> '50', 'S6' -> '6', 'RE60 (4672)' -> '60' (Zugnummer in Klammern weg)."""
     m = re.search(r"(\d+)\s*$", re.sub(r"\s*\(.*?\)\s*$", "", linie or ""))
     return m.group(1) if m else ""
+
+
+def _hat_zug(v: Verbindung, nummer: str, ab_plan: datetime) -> bool:
+    """Enthält die Verbindung genau diesen Zug (Liniennummer und Plan-Abfahrt)?"""
+    return any(_nummer(a.linie) == nummer and a.ab_plan == ab_plan for a in v.fahrten)
 
 
 def _erste_fahrt(t: Teil) -> Optional[Abschnitt]:

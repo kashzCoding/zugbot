@@ -222,6 +222,12 @@ Box (Warnung-Fläche mit Rand), zum Beispiel „Anschluss nicht bekommen?
 RB 82 07:56“ mit (RB 82 nehmen) in Orange, oder „RB 68 08:10 doch bekommen?“
 mit (Ja, bin drin).
 
+**Ausfall-Auswahl** (`altHtml`): Alternativen mit `art: "wahl"` stehen in einer
+eigenen gelben Box mit `kopf.wahl_titel` („RE 50 06:37 ab Gelnhausen fällt aus.
+Welchen Zug nimmst du?“) und je Möglichkeit einer Zeile mit Zug, Ankunft,
+„zu spät“ (Warnung-Schrift) und „Nehme ich“. Die Möglichkeit, die gerade im
+Plan steht, trägt statt des Knopfs den Chip „im Plan“.
+
 Der frühere Segment-Balken der Kopfkarte ist entfallen; der Stapel zeigt
 dieselbe Information. Der Mini-Balken in der Fahrtkarte bleibt.
 

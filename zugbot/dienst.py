@@ -200,9 +200,15 @@ class Dienst:
         for r in geaendert:
             z["gemeldet"].pop(f"{d.isoformat()}:{r}", None)
         # Push nur, wenn der Abendplan sonst nichts mehr davon erzählt:
-        # für heute, oder für morgen, nachdem der Abendplan schon raus ist
-        if geaendert and (d == jetzt.date() or z["gesendet"].get(f"{d.isoformat()}:abend")):
-            titel, text = self._aenderungstext(p, d, geaendert, w)
+        # für heute, oder für morgen, nachdem der Abendplan schon raus ist.
+        # Und nur zu der Fahrt, deren Zeiten du angepasst hast (04.12.).
+        vorher, nachher = alt.get("tag", {}).get("eigene"), wuensche.anpassung(w, d)
+        angepasst = [r for r, f in (("hin", wuensche.hin_eingaben), ("rueck", wuensche.rueck_eingaben))
+                     if f(vorher) != f(nachher)]
+        frei_neu = alt.get("tag", {}).get("frei") != p["tag"]["frei"]
+        melden = geaendert if frei_neu else [r for r in geaendert if r in angepasst]
+        if melden and (d == jetzt.date() or z["gesendet"].get(f"{d.isoformat()}:abend")):
+            titel, text = self._aenderungstext(p, d, melden, w)
             ntfy.senden(titel, text, "normal")
 
     def _aenderungstext(self, p: dict, d: date, geaendert: list, w: Optional[dict] = None) -> tuple[str, str]:
@@ -269,9 +275,11 @@ class Dienst:
             p.get("geprueft", {}).pop(r, None)
             # Was jetzt schon so ist (z. B. knapper Umstieg in den gewählten Zug), nicht nochmal melden
             z["gemeldet"][f"{d.isoformat()}:{r}"] = ueberwachung.zustand_schluessel(neu, self.regeln, jetzt)
+            p.get("ausfall_ersetzt", {}).pop(r, None)
             klappt = r == "rueck" or not neu.ziel_zeit or neu.an <= neu.ziel_zeit
-            ntfy.senden("Neuer Plan" if klappt else "Neuer Plan, aber zu spät",
-                        texte.kurzfassung(neu, self.regeln), "normal" if klappt else "hoch")
+            ntfy.senden("Neuer Plan", texte.kurzfassung(neu, self.regeln)
+                        + ("" if klappt else f"\nKommt zu spät an ({neu.an:%H:%M} statt {neu.ziel_zeit:%H:%M})."),
+                        "normal")
 
     def _optionen_live(self, p: dict, richtung: str, gewaehlt: Verbindung, jetzt: datetime) -> None:
         """Alle Optionen mit DB-Echtzeit auffrischen und Kombinationen "anderer Zug,
@@ -377,37 +385,46 @@ class Dienst:
             zug = _erster_anderer(b, v_neu)
             if zug:
                 alternativen[richtung] = [_alternative("plan_b", zug, zug.ab, b.an)]
-                for m in meldungen:
-                    if m.plan_b:
-                        m.text += (f"\nKlappt es nicht: {zug.linie} {zug.ab:%H:%M}, an {b.an:%H:%M}. "
-                                   "Im Dashboard mit einem Tipp übernehmen.")
-                        break
 
+        ausfall = [m for m in meldungen if m.art == "ausfall"]
         if ueberwachung.braucht_neuplanung(meldungen):
-            neu = self.planer.neu_planen(v_neu, jetzt)
+            erg = self.planer.rettung(v_neu, jetzt)
+            neu = erg.verbindung if erg else None
             if ueberwachung.ist_besser(neu, v_neu, self.regeln, jetzt):
-                # Anschluss weg: falls du ihn doch bekommen hast, ein Tipp holt ihn zurück
-                alt = _erster_anderer(v_neu, neu)
-                alternativen[richtung] = [_alternative("vorher", alt, alt.ab + timedelta(minutes=30))] \
-                    if alt and not alt.ausfall else []
                 klappt = richtung == "rueck" or not neu.ziel_zeit or neu.an <= neu.ziel_zeit
-                gruende = "\n".join(m.text for m in meldungen if m.neu_planen)
-                ntfy.senden("Neue Route" if klappt else "Verbindung klappt nicht mehr",
-                            f"{gruende}\n\n{texte.kurzfassung(neu, self.regeln)}",
-                            "hoch" if klappt else "dringend")
+                if ausfall:
+                    # Sofort ein Push, und im Dashboard fragen, welchen Zug du nimmst.
+                    # Bis du wählst, überwacht der Bot den besten Vorschlag.
+                    alternativen[richtung] = _ausfall_wahl(erg.optionen, v_neu, jetzt)
+                    p.setdefault("ausfall_ersetzt", {})[richtung] = ausfall[0].text
+                    text = (f"{ausfall[0].text}\n\nNeuer Plan:\n{texte.kurzfassung(neu, self.regeln)}"
+                            + ("" if klappt else f"\nKommt zu spät an ({neu.an:%H:%M} statt {neu.ziel_zeit:%H:%M}).")
+                            + ("\n\nIm Dashboard kannst du einen anderen Zug wählen."
+                               if len(alternativen[richtung]) > 1 else ""))
+                    ntfy.senden("Ausfall", text, "dringend")
+                else:
+                    # Anschluss weg oder zu spät: ein Zug davor ist der, den du doch noch bekommst
+                    alt = _erster_anderer(v_neu, neu)
+                    alternativen[richtung] = [_alternative("vorher", alt, alt.ab + timedelta(minutes=30))] \
+                        if alt and not alt.ausfall else []
+                    gruende = "\n".join(m.text for m in meldungen if m.neu_planen)
+                    ntfy.senden("Neue Route" if klappt else "Verbindung klappt nicht mehr",
+                                f"{gruende}\n\n{texte.kurzfassung(neu, self.regeln)}",
+                                "hoch" if klappt else "dringend")
                 meldungen = [m for m in meldungen if not m.neu_planen]
                 v_neu = neu
-            elif any(m.dringend for m in meldungen):
-                meldungen.append(ueberwachung.Meldung("info", "Keine bessere Verbindung gefunden."))
+            elif ausfall:
+                ausfall[0].text += "\nKeinen Ersatz gefunden, bitte selbst schauen."
 
-        if meldungen:
-            dringend = any(m.dringend for m in meldungen)
-            haupt = next((m for m in meldungen if m.dringend), meldungen[0])
-            titel = {"ausfall": "Ausfall", "umstieg": "Anschluss gefährdet", "gleis": "Gleiswechsel",
-                     "zu_spaet": "Verspätete Ankunft", "abfahrt": "Spätere Abfahrt",
+        # Nur was auf deiner Liste steht: Ausfall, Gleiswechsel, spätere Abfahrt, Entwarnung
+        senden = [m for m in meldungen if m.push]
+        if senden:
+            dringend = any(m.dringend for m in senden)
+            haupt = next((m for m in senden if m.dringend), senden[0])
+            titel = {"ausfall": "Ausfall", "gleis": "Gleiswechsel", "abfahrt": "Spätere Abfahrt",
                      "entwarnung": "Entwarnung"}.get(haupt.art, "Hinweis")
             prio = "dringend" if dringend else ("niedrig" if haupt.art == "entwarnung" else "normal")
-            ntfy.senden(titel, "\n".join(m.text for m in meldungen), prio)
+            ntfy.senden(titel, "\n".join(m.text for m in senden), prio)
 
         z["gemeldet"][mkey] = ueberwachung.zu_merken(v_neu, self.regeln, jetzt, zuletzt)
         p[richtung] = v_neu.als_dict()
@@ -415,8 +432,15 @@ class Dienst:
         p["geprueft"][richtung] = jetzt.isoformat()
 
         if push_faellig:
-            titel, text = texte.morgenstand(v_neu, self.regeln)
-            ntfy.senden(titel, text, "normal")
+            # Eine Stunde vorher nur, wenn etwas nicht nach Plan läuft. Kam das gerade
+            # eben schon als Push (Ausfall, spätere Abfahrt), nicht doppelt.
+            schon = any(m.art in ("ausfall", "abfahrt") for m in senden)
+            vorab = None if schon else texte.vorab(
+                v_neu, self.regeln, jetzt, self.ue["abfahrt_verspaetung_melden_ab_minuten"],
+                (p.get("ausfall_ersetzt") or {}).get(richtung, ""),
+                len((p.get("alternativen") or {}).get(richtung) or []) > 1)
+            if vorab:
+                ntfy.senden(*vorab, "hoch" if "fällt aus" in vorab[0] else "normal")
             z["gesendet"][push_schluessel] = jetzt.isoformat()
 
 
@@ -450,6 +474,24 @@ def _erster_anderer(neu, alt):
         if b is None or (a.linie, a.ab_plan, a.von.basis) != (b.linie, b.ab_plan, b.von.basis):
             return a
     return None
+
+
+AUSFALL_WAHL_HOECHSTENS = 4
+
+
+def _ausfall_wahl(optionen: list, alt, jetzt: datetime) -> list[dict]:
+    """Bei Ausfall: bis zu 4 Möglichkeiten zur Wahl, nach Abfahrt sortiert. Je
+    Möglichkeit zählt der Zug, mit dem sie sich vom alten Plan unterscheidet."""
+    wahl, gesehen = [], set()
+    for o in sorted(optionen, key=lambda x: x.ab):
+        zug = _erster_anderer(o, alt)
+        if zug is None or zug.ausfall or zug.ab <= jetzt or (zug.linie, zug.ab_plan) in gesehen:
+            continue
+        gesehen.add((zug.linie, zug.ab_plan))
+        eintrag = _alternative("wahl", zug, zug.ab, o.an)
+        eintrag["rechtzeitig"] = not o.ziel_zeit or o.an <= o.ziel_zeit
+        wahl.append(eintrag)
+    return wahl[:AUSFALL_WAHL_HOECHSTENS]
 
 
 def _alternative(art: str, zug, bis: datetime, an: Optional[datetime] = None) -> dict:

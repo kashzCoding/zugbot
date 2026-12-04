@@ -208,6 +208,12 @@ def hin_eingaben(a: Optional[dict]) -> tuple:
     return tuple(a.get(k) for k in ("an", "campus", "los_ab", "hin_von", "hin_nach"))
 
 
+def rueck_eingaben(a: Optional[dict]) -> tuple:
+    """Was von den eigenen Zeiten die Rückfahrt bestimmt."""
+    a = a or {}
+    return tuple(a.get(k) for k in ("rueck_ab", "heim_bis", "rueck_von", "rueck_nach", "campus"))
+
+
 # ------------------------------------------------------------ Lesen
 def anpassung(w: dict, d: date) -> Optional[dict]:
     return w.get("anpassungen", {}).get(d.isoformat())

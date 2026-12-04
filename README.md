@@ -56,21 +56,23 @@ Abfahrt als pünktlich, vorher steht „Fahrplan“.
 
 | Wann | Was |
 |---|---|
-| 21:30 | Plan für morgen neu berechnen, Push („Morgen Do:  …“ oder „Morgen frei“) |
+| 21:30 | Plan für morgen neu berechnen, Push („Morgen Do: …“ oder „Morgen frei“; bei Planungsfehler hohe Priorität) |
 | bis 60 min vor Abfahrt | alle 30 min Live-Stand abfragen (frühestens 6 h vorher) |
-| 60 min vor Abfahrt| Morgen-Push mit aktuellem Stand |
+| 60 min vor Abfahrt | Push **nur, wenn etwas nicht nach Plan läuft**: Ausfall (auch schon ersetzt), Abfahrt 5 min oder mehr später, Umstieg reicht nicht. Läuft alles, kommt nichts |
 | ab 60 min vor Abfahrt bis Ankunft | alle 5 min abfragen |
-| Ausfall, Anschluss weg, Umstieg zu knapp | neu planen ab deinem Punkt der Reise, Push mit hoher Priorität |
-| Gleiswechsel, deutlich spätere Abfahrt | Push mit normaler Priorität |
+| Ausfall | **sofort** Push „Ausfall“ (dringend) mit neuem Plan. Vor der Abfahrt zählen auch frühere Züge, solange du sie noch schaffst. In der App fragt eine Box „Welchen Zug nimmst du?“ mit bis zu 4 Möglichkeiten; bis du wählst, gilt der beste Vorschlag |
+| Anschluss weg, Ankunft zu spät | neu planen ab deinem Punkt der Reise; Push „Neue Route“ (hoch) bzw. „Verbindung klappt nicht mehr“ (dringend). Kein eigener Push für den Anschluss oder die späte Ankunft |
+| Umstieg knapp | kein Push, in der App ein Ausweichzug zum Antippen |
+| Gleiswechsel | Push (normal) |
+| erster Zug 5 min oder mehr später | Push „Spätere Abfahrt“ (normal) |
+| Problem wieder weg | Push „Entwarnung“ (niedrig), nur wenn das Problem auch als Push kam (Ausfall, spätere Abfahrt) |
 | kleine Verspätung ohne Folgen | nichts (steht nur im Dashboard) |
-| Ankunft nach Vorlesungsbeginn | einmal „Verspätete Ankunft“, danach erst wieder, wenn sich die Ankunft um 5 min oder mehr verschiebt |
-| Bahndaten 3x nicht erreichbar | **eine** Meldung, eine weitere, wenn es wieder geht |
-| Eigene Zeiten geändert | Tag sofort neu planen; Push nur für heute oder wenn der Abendplan schon raus ist |
-| Andere Option gewählt | ab sofort diese überwachen (Morgen-Push, Meldungen, `/api/wecker`) |
-| „Nehme ich“ auf der Abfahrtstafel | Rest der Fahrt ab diesem Zug planen, ab dann überwachen, Push mit neuem Plan |
-| Tram/Bus angetippt, „nehme ich“ | genauso, ab dieser Tram/diesem Bus |
+| Bahndaten 3x nicht erreichbar | **eine** Meldung (hoch), eine weitere, wenn es wieder geht (niedrig) |
+| Selbsttest alle 30 min | DNS, Transitous, DB, ntfy erreichbar? Bei Fehlern Push (hoch), Fehler stehen oben im Dashboard |
+| Eigene Zeiten geändert | Tag sofort neu planen; Push nur für heute oder wenn der Abendplan schon raus ist, und **nur zur Fahrt, die du angepasst hast** |
+| Andere Option gewählt | ab sofort diese überwachen (Meldungen, `/api/wecker`) |
+| „Nehme ich“ (Tafel, Tram, Ausfall-Box) | Rest der Fahrt ab **genau diesem** Zug planen, ab dann überwachen, Push „Neuer Plan“ (normal). Ist der Umstieg hinein laut Daten zu knapp, gilt der Zug trotzdem. Findet sich keine Weiterfahrt: „Keine Verbindung gefunden“ (hoch) |
 | bei jeder Prüfung einer Fahrt | alle Optionen mit DB-Echtzeit auffrischen, Abfahrtstafel ab 90 min vorher |
-| alle 30 min | Selbsttest: DNS, Transitous, DB, ntfy erreichbar? Fehler stehen oben im Dashboard |
 
 ## Regeln (Kurzfassung)
 

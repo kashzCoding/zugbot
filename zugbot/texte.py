@@ -90,10 +90,32 @@ def abendplan(tag: Tag, hin: Optional[Verbindung], rueck: Optional[Verbindung], 
     return titel, "\n".join(teile)
 
 
-def morgenstand(hin: Verbindung, regeln: Regeln) -> tuple[str, str]:
-    f = hin.fahrten[0]
-    puenktlich = "pünktlich" if f.verspaetung_ab <= 0 else f"+{f.verspaetung_ab} min"
-    return f"Los um {f.ab:%H:%M} ({puenktlich})", kurzfassung(hin, regeln)
+def vorab(hin: Verbindung, regeln: Regeln, jetzt, schwelle: int, ersetzt: str = "",
+          auswahl: bool = False) -> Optional[tuple[str, str]]:
+    """Push eine Stunde vor Abfahrt, nur wenn etwas nicht nach Plan läuft:
+    Ausfall (auch schon ersetzt), Abfahrt ab `schwelle` min später, Umstieg reicht nicht.
+    Läuft alles, None: dann kommt kein Push."""
+    f = hin.fahrten
+    weg = next((a for a in f if a.ausfall and a.an >= jetzt), None)
+    knapp = [u for u in bewertung.umstiege(hin, regeln)
+             if not u.reicht and f[u.nach_index + 1].ab >= jetzt]
+    plus = f[0].verspaetung_ab
+    if weg:
+        titel = f"{weg.linie} {weg.ab_plan:%H:%M} fällt aus"
+    elif ersetzt:
+        titel = f"Wegen Ausfall: los um {f[0].ab:%H:%M}"
+    elif plus >= schwelle:
+        titel = f"Los um {f[0].ab:%H:%M} (+{plus} min)"
+    elif knapp:
+        titel = f"Los um {f[0].ab:%H:%M}, Umstieg {kurzname(knapp[0].ort)} knapp"
+    else:
+        return None
+    text = kurzfassung(hin, regeln)
+    if ersetzt and not weg:
+        text = f"{ersetzt}\n\n{text}"
+    if auswahl or weg:
+        text += "\n\nIm Dashboard kannst du einen anderen Zug wählen."
+    return titel, text
 
 
 def terminal(v: Optional[Verbindung], regeln: Regeln) -> str:

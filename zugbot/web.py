@@ -194,6 +194,19 @@ def _alternativen(p: Optional[dict], richtung: str, jetzt: datetime) -> list[dic
             if datetime.fromisoformat(a["bis"]) > jetzt]
 
 
+def _alternative_text(a: dict, v: Verbindung) -> dict:
+    """Text und Knopf für einen Ausweichzug in der Kopfkarte."""
+    if a["art"] == "wahl":
+        aktuell = any(x.linie == a["linie"] and f"{x.ab_plan:%y%m%d%H%M}" == a["pt"] for x in v.fahrten)
+        return dict(a, text=f"{a['linie']} {a['ab']}" + (f", an {a['an']}" if a["an"] else ""),
+                    zusatz="" if a.get("rechtzeitig", True) else "zu spät",
+                    aktuell=aktuell, knopf="Nehme ich")
+    if a["art"] == "plan_b":
+        return dict(a, text=f"Anschluss nicht bekommen? {a['linie']} {a['ab']}" + (f", an {a['an']}" if a["an"] else ""),
+                    knopf=f"{a['linie']} nehmen")
+    return dict(a, text=f"{a['linie']} {a['ab']} doch bekommen?", knopf="Ja, bin drin")
+
+
 def _schritt(v: Verbindung, jetzt: datetime) -> Optional[dict]:
     """Unterwegs: was als Nächstes zu tun ist. Die Seite zählt die Minuten selbst herunter."""
     fahrten = v.fahrten
@@ -661,11 +674,10 @@ def dashboard_daten(offen: frozenset = frozenset()) -> dict:
             kopf = fahrt_daten(v, regeln, jetzt)
             kopf.update({"datum": heute.isoformat(), "r": r,
                          "stapel": stapel(v, regeln), "ziel_kurz": texte.ziel_name(v),
-                         "alternativen": [dict(a, text=(
-                             f"Anschluss nicht bekommen? {a['linie']} {a['ab']}" + (f", an {a['an']}" if a["an"] else "")
-                             if a["art"] == "plan_b" else f"{a['linie']} {a['ab']} doch bekommen?"),
-                             knopf=f"{a['linie']} nehmen" if a["art"] == "plan_b" else "Ja, bin drin")
-                             for a in _alternativen(p_heute, r, jetzt)]})
+                         "alternativen": [_alternative_text(a, v) for a in _alternativen(p_heute, r, jetzt)],
+                         # Ausfall: im Dashboard fragen, welchen Zug du nimmst
+                         "wahl_titel": f"{(p_heute.get('ausfall_ersetzt') or {}).get(r, '')} Welchen Zug nimmst du?"
+                                       if (p_heute.get("ausfall_ersetzt") or {}).get(r) else ""})
             break
     if kopf is None:
         kopf_extra = {}

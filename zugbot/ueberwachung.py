@@ -64,6 +64,9 @@ class Meldung:
     dringend: bool = False     # ntfy-Priorität hoch
     neu_planen: bool = False
     plan_b: bool = False       # Plan bleibt, Ausweichzug nennen
+    # Als Push senden? Knapper/verpasster Anschluss und späte Ankunft lösen nur
+    # die Neuplanung und den Hinweis im Dashboard aus, keinen eigenen Push (04.12.).
+    push: bool = True
 
 
 def zustand_schluessel(v: Verbindung, regeln: Regeln, jetzt: datetime) -> dict[str, str]:
@@ -156,25 +159,43 @@ def lage(v: Verbindung, regeln: Regeln, jetzt: datetime, zuletzt: dict[str, str]
             # wird erst, wenn er nach Echtzeit wirklich weg ist.
             verpasst = wert == "verpasst"
             meldungen.append(Meldung("umstieg", text, dringend=verpasst, neu_planen=verpasst,
-                                     plan_b=not verpasst))
+                                     plan_b=not verpasst, push=False))
         elif art == "zu_spaet":
             if not _zu_spaet_neu(zuletzt.get(key), wert):
                 continue
             meldungen.append(Meldung("zu_spaet", f"Ankunft jetzt {wert}, geplant war spätestens "
-                                                 f"{v.ziel_zeit:%H:%M}.", dringend=True, neu_planen=True))
+                                                 f"{v.ziel_zeit:%H:%M}.", dringend=True, neu_planen=True,
+                                     push=False))
         elif art == "abfahrt" and int(wert) >= abfahrt_schwelle:
             a = fahrten[0]
             meldungen.append(Meldung("abfahrt", f"{a.linie} ab {kurzname(a.von.name)} heute {a.ab:%H:%M} "
                                                 f"(+{a.verspaetung_ab}). Du kannst später los."))
 
-    # Entwarnung, wenn ein gemeldetes Problem verschwunden ist
+    # Entwarnung, wenn ein Problem verschwunden ist. Als Push nur für Probleme,
+    # die auch als Push kamen (Ausfall, spätere Abfahrt).
+    erste = fahrten[0] if fahrten else None
+    alt_spaet = int(zuletzt.get("abfahrt") or 0) >= abfahrt_schwelle
+    neu_spaet = int(jetzt_z.get("abfahrt") or 0) >= abfahrt_schwelle
+    if alt_spaet and not neu_spaet and erste and erste.ab > jetzt:
+        meldungen.append(Meldung("entwarnung", f"Entwarnung: {erste.linie} ab {kurzname(erste.von.name)} "
+                                               f"fährt wieder pünktlich um {erste.ab:%H:%M}."))
+    for key, linie in zuletzt.items():
+        if not key.startswith("ausfall:") or key in jetzt_z:
+            continue
+        i = int(key.partition(":")[2])
+        if i < len(fahrten) and fahrten[i].linie == linie and fahrten[i].an >= jetzt:
+            a = fahrten[i]
+            meldungen.append(Meldung("entwarnung", f"Entwarnung: {a.linie} {a.ab:%H:%M} ab "
+                                                   f"{kurzname(a.von.name)} fährt doch."))
     for key in zuletzt:
         if key.startswith("umstieg:"):
             i = int(key.partition(":")[2]) + 1
             if i >= len(fahrten) or fahrten[i].ab < jetzt:
                 continue      # Anschlusszug ist abgefahren: das ist keine Entwarnung
         if key.startswith(("umstieg:", "zu_spaet")) and key not in jetzt_z:
-            meldungen.append(Meldung("entwarnung", "Entwarnung: Verbindung klappt wieder wie geplant."))
+            # still: räumt nur den Ausweich-Hinweis im Dashboard weg
+            meldungen.append(Meldung("entwarnung", "Entwarnung: Verbindung klappt wieder wie geplant.",
+                                     push=False))
             break
     return meldungen
 
