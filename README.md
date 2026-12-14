@@ -71,7 +71,7 @@ Abfahrt als pünktlich, vorher steht „Fahrplan“.
 | Selbsttest alle 30 min | DNS, Transitous, DB, ntfy erreichbar? Bei Fehlern Push (hoch), Fehler stehen oben im Dashboard |
 | Eigene Zeiten geändert | Tag sofort neu planen; Push nur für heute oder wenn der Abendplan schon raus ist, und **nur zur Fahrt, die du angepasst hast** |
 | Andere Option gewählt | ab sofort diese überwachen (Meldungen, `/api/wecker`) |
-| „Nehme ich“ (Tafel, Tram, Ausfall-Box) | Rest der Fahrt ab **genau diesem** Zug planen, ab dann überwachen, Push „Neuer Plan“ (normal). Ist der Umstieg hinein laut Daten zu knapp, gilt der Zug trotzdem. Findet sich keine Weiterfahrt: „Keine Verbindung gefunden“ (hoch) |
+| „Nehme ich“ (Tafel, Tram, Ausfall-Box) | Rest der Fahrt ab **genau diesem** Zug planen, ab dann überwachen, Push „Neuer Plan“ (normal). Ist der Umstieg hinein laut Daten zu knapp, gilt der Zug trotzdem. Den Weg zum Darmstädter Hbf sucht der Bot passend neu (späteste Tram, die den Zug noch erreicht), solange du nicht unterwegs bist. Findet sich keine Weiterfahrt: „Keine Verbindung gefunden“ (hoch) |
 | bei jeder Prüfung einer Fahrt | alle Optionen mit DB-Echtzeit auffrischen, Abfahrtstafel ab 90 min vorher |
 
 ## Regeln (Kurzfassung)

@@ -333,11 +333,13 @@ class Planer:
     def ab_zug(self, v: Verbindung, halt_id: str, linie: str, ab_plan: datetime,
                jetzt: datetime) -> Optional[Verbindung]:
         """Du nimmst einen bestimmten Zug (von der Abfahrtstafel): den Rest der
-        Fahrt ab diesem Zug planen. Bereits gefahrene Abschnitte bleiben vorne."""
+        Fahrt ab diesem Zug planen. Bereits gefahrene Abschnitte bleiben vorne, der
+        Weg zum Zug wird bei Bedarf neu gesucht (_weg_zum_zug)."""
         nummer = _nummer(linie)
         fahrten = v.fahrten
         idx = next((i for i, a in enumerate(fahrten) if a.von.basis == basis_id(halt_id)), len(fahrten))
-        vorne = fahrten[:idx]
+        davor = self._weg_zum_zug(v, fahrten[:idx], halt_id, linie, ab_plan, jetzt)
+        vorne = [a for teil in davor for a in teil.abschnitte if not a.fussweg]
         ziele = self.ziel_halte(v)
         kandidaten = []
         for z in ziele:
@@ -345,13 +347,12 @@ class Planer:
                 erste = _erste_fahrt(t)
                 if erste is None or erste.ab_plan != ab_plan or _nummer(erste.linie) != nummer:
                     continue
-                teile = ([Teil(vorne)] if vorne else []) + [t]
-                kandidaten.append(v.wie(teile, neu_geplant=True, hinweis=""))
+                kandidaten.append(v.wie(davor + [t], neu_geplant=True, hinweis=""))
         if not kandidaten:
             # Die Suche liefert nur die "besten" Verbindungen. Fährt kurz danach
             # etwas Besseres (S6 17:05, RE 60 17:07), kommt dein Zug nie vor.
             # Dann die Fahrt selbst holen und ab ihren Umstiegsbahnhöfen weitersuchen.
-            kandidaten = self._ueber_fahrt(v, vorne, halt_id, nummer, ab_plan, ziele)
+            kandidaten = self._ueber_fahrt(v, davor, halt_id, nummer, ab_plan, ziele)
         for k in kandidaten:
             self.gleise.ergaenzen(k)
         def geht(liste, knapp_ok=False):
@@ -375,7 +376,7 @@ class Planer:
         if not gut and vorne:
             # Der Weg zum Bahnhof (z. B. der Bus) ist für diesen Zug zu knapp. Du hast
             # den Zug aber gewählt: er gilt, den Weg davor lässt der Plan weg.
-            ohne = [k.wie(k.teile[1:], neu_geplant=True) for k in kandidaten]
+            ohne = [k.wie(k.teile[len(davor):], neu_geplant=True) for k in kandidaten]
             gut = geht(ohne)
             selbst = bool(gut)
         if not gut:
@@ -383,11 +384,11 @@ class Planer:
             # Dein Zug selbst bleibt immer. (Früher wurde ab dem Umstieg *vor* ihm neu
             # geplant, dann stand plötzlich ein anderer Zug im Plan; 04.12., S6 07:28.)
             for k in kandidaten:
-                ab_dein = k.wie(k.teile[1:], neu_geplant=True) if vorne else k
+                ab_dein = k.wie(k.teile[len(davor):], neu_geplant=True)
                 r = self.neu_planen(ab_dein, jetzt)
                 if r is None or not _hat_zug(r, nummer, ab_plan):
                     continue
-                gut.append(r.wie([Teil(vorne)] + r.teile, neu_geplant=True) if vorne else r)
+                gut.append(r.wie(davor + r.teile, neu_geplant=True))
         if not gut and kandidaten:
             # Du sitzt drin: lieber dein Zug mit Warnung als stillschweigend ein anderer
             gut, knapp = kandidaten, True
@@ -399,9 +400,65 @@ class Planer:
             beste.hinweis += ", Umstieg knapp"
         if selbst:
             beste.hinweis += f", {vorne[-1].linie} {vorne[-1].ab_plan:%H:%M} wäre dafür zu knapp"
+        elif vorne and vorne[-1].ab > jetzt and vorne[-1] not in fahrten:
+            beste.hinweis += f", davor {vorne[-1].linie} {vorne[-1].ab_plan:%H:%M}"
         return beste
 
-    def _ueber_fahrt(self, v: Verbindung, vorne: list[Abschnitt], halt_id: str, nummer: str,
+    def _weg_zum_zug(self, v: Verbindung, vorne: list[Abschnitt], halt_id: str, linie: str,
+                     ab_plan: datetime, jetzt: datetime) -> list[Teil]:
+        """Der Weg bis zu deinem gewählten Zug. Was schon abgefahren ist, bleibt.
+
+        Neu gesucht wird, wenn der bisherige Weg nicht (mehr) passt, und auf dem
+        Weg zum Darmstädter Hbf auch, wenn du sonst nur länger am Bahnhof stehst
+        (14.12.: RE 60 18:07 gewählt, die Tram 17:21 blieb, 39 min Umstieg).
+        Sonst bleibt ein passender Weg: Wer nur eine spätere Tram oder S-Bahn
+        wählt, will nicht auch noch einen anderen Zug davor.
+        """
+        bisher = [Teil(vorne)] if vorne else []
+        n = next((i for i, a in enumerate(vorne) if a.ab > jetzt), len(vorne))
+        gefahren, offen = vorne[:n], vorne[n:]
+        if not offen:
+            return bisher
+        ziel = basis_id(halt_id)
+        am_hbf = ziel == basis_id(self.hid("darmstadt_hbf"))
+        umstieg = timedelta(minutes=self.regeln.umstieg_darmstadt_min if am_hbf else self.regeln.umstieg_min)
+
+        def passt(weg: Verbindung) -> bool:
+            return (weg.fahrten[-1].nach.basis == ziel
+                    and weg.an + umstieg <= ab_plan and weg.an_plan + umstieg <= ab_plan
+                    and not bewertung.pruefe(weg, self.regeln, pflicht_frankfurt=False))
+
+        alt = v.wie(bisher)
+        alt_passt = passt(alt)
+        stadt = linie.upper().startswith(("TRAM", "BUS"))
+        if alt_passt and (gefahren or stadt or not am_hbf):
+            return bisher
+        if gefahren:
+            starts = [gefahren[-1].nach.id]
+        else:
+            starts = self.ort_halte(v.start_ort, v.campus)
+            if ziel in {basis_id(s) for s in starts}:
+                return []          # dein Zug fährt direkt am Startort ab
+        wege = []
+        for s in starts:
+            for t in self._suche(s, halt_id, ankunft=ab_plan - umstieg, anzahl=3):
+                if not self._direkt_am_halt(t, s, ende=False):
+                    continue
+                weg = v.wie(([Teil(gefahren)] if gefahren else []) + [t])
+                self.gleise.ergaenzen(weg)
+                if _erste_fahrt(t).ab > jetzt and passt(weg):
+                    wege.append(weg)
+        if not wege:
+            return bisher
+        # So spät wie möglich los, ein Umstieg mehr muss sich lohnen
+        def spaet(weg: Verbindung) -> datetime:
+            return weg.fahrten[n].ab_plan - timedelta(minutes=self.regeln.strafe_umstieg * weg.umstiege)
+        beste = max(wege, key=spaet)
+        if alt_passt and spaet(beste) < spaet(alt):
+            return bisher
+        return beste.teile
+
+    def _ueber_fahrt(self, v: Verbindung, davor: list[Teil], halt_id: str, nummer: str,
                      ab_plan: datetime, ziele: list[str]) -> list[Verbindung]:
         """Kandidaten "dein Zug bis X, ab X weiter" für die Umstiegsbahnhöfe X auf
         seinem Weg: Halte aus den Einstellungen und aus deinem bisherigen Plan
@@ -447,7 +504,7 @@ class Planer:
                           endTime=s.get("arrival") or s.get("scheduledArrival"),
                           scheduledEndTime=s.get("scheduledArrival"))
             zug = Abschnitt.aus_motis(stueck)
-            erster = ([Teil(vorne)] if vorne else []) + [Teil([zug])]
+            erster = davor + [Teil([zug])]
             if b in ziel_basen:          # dein Zug fährt direkt bis zum Ziel
                 kandidaten.append(v.wie(erster, neu_geplant=True, hinweis=""))
                 continue
