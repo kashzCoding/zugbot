@@ -21,6 +21,7 @@ from .modell import Verbindung, _zeit
 
 ANZEIGEN_HOECHSTENS = 6
 LIVE_HOECHSTENS = 10    # nachgeladen ("Weitere Trams")
+LIVE_WEG_MIN = 2        # nachgeladene verschwinden so lange nach ihrer echten Abfahrt
 
 
 def takt_text(abfahrten: list[datetime]) -> str:
@@ -51,18 +52,29 @@ def _linien(fahrten: list[dict]) -> str:
 
 
 def info(stadt: Optional[dict], v: Verbindung, regeln: Regeln,
-         live: Optional[list[dict]] = None) -> Optional[dict]:
+         live: Optional[list[dict]] = None, jetzt: Optional[datetime] = None) -> Optional[dict]:
     """Passende Trams/Busse für diese Verbindung, oder None (z. B. ohne Darmstadt Hbf).
 
     Jede Fahrt kommt mit "knapp" (weniger Umstiegszeit als die Regel) und
     "zu_spaet" (hin: nach der Zielzeit am Campus, zurück: Zug schon weg), damit
     du auch bei Verspätung eine Tram auswählen kannst. live = im Dashboard
-    nachgeladene Fahrten ("Weitere Trams"): dann alle davon, nicht nur die passenden.
+    nachgeladene Fahrten ("Weitere Trams"): dann alle davon, nicht nur die passenden,
+    mit echten Zeiten und ohne die, die schon weg sind. Deine Tram ist immer dabei.
     """
-    quelle = live if live else (stadt or {}).get("fahrten")
+    eigene = {(a.linie, a.ab_plan) for a in v.fahrten if a.produkt in ("tram", "bus")}
+    ist_eigene = lambda f: (f["linie"], _zeit(f["ab"])) in eigene
+    gespeichert = (stadt or {}).get("fahrten") or []
+    if live and jetzt:
+        ab_wann = jetzt - timedelta(minutes=LIVE_WEG_MIN)
+        live = [f for f in live if ist_eigene(f) or _zeit(f.get("ab_ist") or f["ab"]) >= ab_wann]
+    if live and not any(ist_eigene(f) for f in live):
+        live = live + [f for f in gespeichert if ist_eigene(f)]     # Liste ist älter als dein Plan
+    quelle = live or gespeichert
     if not quelle:
         return None
-    fahrten = [dict(f, ab_dt=_zeit(f["ab"]), an_dt=_zeit(f["an"])) for f in quelle]
+    # Echte Zeiten nur aus der frischen Liste, in der gespeicherten wären sie veraltet
+    fahrten = [dict(f, ab_dt=_zeit(f["ab"]), ab_echt=_zeit((live and f.get("ab_ist")) or f["ab"]),
+                    an_dt=_zeit((live and f.get("an_ist")) or f["an"])) for f in quelle]
     umstieg = timedelta(minutes=regeln.umstieg_darmstadt_min)
     if v.richtung == "hin":
         zug = next((a for a in v.fahrten if a.produkt not in ("tram", "bus")
@@ -70,9 +82,9 @@ def info(stadt: Optional[dict], v: Verbindung, regeln: Regeln,
         if zug is None:
             return None
         for f in fahrten:
-            f["knapp"] = f["ab_dt"] < zug.an + umstieg
+            f["knapp"] = f["ab_echt"] < zug.an + umstieg
             f["zu_spaet"] = bool(v.ziel_zeit and f["an_dt"] > v.ziel_zeit)
-        passend = [f for f in fahrten if f["ab_dt"] >= zug.an]
+        passend = [f for f in fahrten if f["ab_echt"] >= zug.an]
         if not live:
             # Erst die, mit denen du rechtzeitig ankommst; bist du ohnehin zu
             # spät, die nächsten danach (sonst stünde gar keine Tram da).
@@ -95,9 +107,10 @@ def info(stadt: Optional[dict], v: Verbindung, regeln: Regeln,
         halt = max(0, v.fahrten.index(zug) - 1)   # Abfahrtshalt der Tram/des Busses am Campus
     if not passend:
         return None
-    eigene = {(a.linie, a.ab_plan) for a in v.fahrten if a.produkt in ("tram", "bus")}
-    passend = sorted(passend, key=lambda f: f["ab_dt"])[:LIVE_HOECHSTENS] if live \
-        else _auswahl(passend, eigene, v.richtung)
+    if live:       # die nächsten ab jetzt
+        passend = _auswahl(sorted(passend, key=lambda f: f["ab_echt"]), eigene, "hin", LIVE_HOECHSTENS)
+    else:
+        passend = _auswahl(passend, eigene, v.richtung)
     linien = _linien(passend)
     nur = {f["linie"] for f in passend}
     if len(nur) == 1:    # eine Linie: deren eigener Takt
@@ -119,18 +132,19 @@ def info(stadt: Optional[dict], v: Verbindung, regeln: Regeln,
             "nach": f.get("nach", ""), "steig": f.get("steig") or "",
             "deine": (f["linie"], f["ab_dt"]) in eigene,
             "knapp": f["knapp"], "zu_spaet": f["zu_spaet"],
-            "pt": f"{f['ab_dt']:%y%m%d%H%M}", "ab_dt": f["ab_dt"].isoformat(),
+            "pt": f"{f['ab_dt']:%y%m%d%H%M}", "ab_dt": f["ab_echt"].isoformat(),
+            "plus": max(0, round((f["ab_echt"] - f["ab_dt"]).total_seconds() / 60)),
+            "von": f.get("von", "").replace("Darmstadt ", "") if v.richtung == "rueck" else "",
             "halt_id": f.get("von_id") or "",
         } for f in passend],
     }
 
 
-def _auswahl(passend: list[dict], eigene: set, richtung: str) -> list[dict]:
-    """Höchstens ANZEIGEN_HOECHSTENS Fahrten: hin die ersten nach der Zugankunft,
+def _auswahl(passend: list[dict], eigene: set, richtung: str, n: int = ANZEIGEN_HOECHSTENS) -> list[dict]:
+    """Höchstens n Fahrten: hin die ersten nach der Zugankunft,
     zurück die letzten vor der Zugabfahrt. Die eigene Fahrt ist immer dabei."""
-    n = ANZEIGEN_HOECHSTENS
     auswahl = passend[:n] if richtung == "hin" else passend[-n:]
     eigen = [f for f in passend if (f["linie"], f["ab_dt"]) in eigene and f not in auswahl]
     if eigen:
         auswahl = (auswahl[:n - len(eigen)] if richtung == "hin" else auswahl[len(eigen):]) + eigen
-    return sorted(auswahl, key=lambda f: f["ab_dt"])
+    return sorted(auswahl, key=lambda f: f["ab_echt"])

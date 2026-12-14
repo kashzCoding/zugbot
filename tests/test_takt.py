@@ -126,3 +126,29 @@ def test_nachgeladen_zeigt_alle_ab_ankunft():
     v = Verbindung([Teil([zug])], "rueck", "stadtmitte")
     i = takt.info(None, v, REGELN, live=fahrten("Bus H", t(16, 15), 5, 4, dauer=8))
     assert [f["zu_spaet"] for f in i["fahrten"]] == [False, False, True, True]
+
+
+def test_live_liste_zeigt_deine_tram_und_nichts_abgefahrenes():
+    """14.12., 17:28: Liste begann mit Abgefahrenem, die eigene Tram 17:49 fehlte."""
+    def f(linie, ab, plus=0):
+        ist = ab + timedelta(minutes=plus)
+        return {"linie": linie, "ab": ab.isoformat(), "an": (ab + timedelta(minutes=7)).isoformat(),
+                "ab_ist": ist.isoformat(), "an_ist": (ist + timedelta(minutes=7)).isoformat(),
+                "von": "Darmstadt Schloss"}
+    tram = Abschnitt(Halt("c", "Campus"), DA, t(17, 49), t(17, 56), linie="Tram 1", produkt="tram")
+    zug = Abschnitt(DA, FFM, t(18, 7), t(19, 34), linie="RE 60", produkt="regionalExpress")
+    v = Verbindung([Teil([tram, zug])], "rueck", "stadtmitte")
+    live = [f("Tram 3", t(17, 21)), f("Bus 671", t(17, 15), 15)] + [f("Bus H", t(17, m)) for m in range(30, 49)]
+    for liste in (live + [f("Tram 1", t(17, 49))], live):       # frisch, und älter als der Plan
+        i = takt.info({"fahrten": [f("Tram 1", t(17, 49))]}, v, REGELN, live=liste, jetzt=t(17, 28))
+        assert "Tram 3" not in [x["linie"] for x in i["fahrten"]]
+        assert len(i["fahrten"]) == 10 and i["fahrten"][-1]["deine"]
+        assert (i["fahrten"][0]["ab"], i["fahrten"][0]["plus"], i["fahrten"][0]["an"]) == ("17:15", 15, "17:37")
+        assert i["fahrten"][0]["von"] == "Schloss"
+
+
+def test_geisterbus():
+    from zugbot.planer import _geist
+    def bus(ist):
+        return Abschnitt(Halt("c", "Campus"), DA, t(15, 28), t(15, 37), ab_ist=ist, linie="Bus RH", produkt="bus")
+    assert _geist(bus(t(17, 44))) and not _geist(bus(t(15, 40)))

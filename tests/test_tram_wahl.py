@@ -94,6 +94,6 @@ def test_weitere_trams_laden(zu, monkeypatch):
     web.stadt_laden({"datum": D.isoformat(), "richtung": "hin"}, jetzt)
     assert aufrufe == [("hin", "lichtwiese", t(8, 42))]     # ab der echten Zugankunft
     st = web.optionen(zu, D, "hin", REGELN, jetzt, {})[0]["stadt"]
-    assert st["live"] and [f["ab"] for f in st["fahrten"]] == ["09:04"]
+    assert st["live"] and [f["ab"] for f in st["fahrten"]] == ["08:49", "09:04"]     # deine bleibt sichtbar
     web.zug_nehmen({"datum": D.isoformat(), "richtung": "hin", "pt": "2611240904", "linie": "Tram 2"}, jetzt)
     assert wuensche.zug(wuensche.laden(), D, "hin")["ab_plan"] == t(9, 4).isoformat()

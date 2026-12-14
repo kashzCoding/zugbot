@@ -255,7 +255,7 @@ def optionen(p: Optional[dict], d, richtung: str, regeln: Regeln, jetzt: datetim
             continue
         daten = fahrt_daten(o, regeln, jetzt)
         plan = k == g_key and not o.start and not o.ziel     # Tram wählen nur im Plan, auf dem Standardweg
-        info = takt.info(stadt, o, regeln, _stadt_live(d, richtung, jetzt) if plan else None)
+        info = takt.info(stadt, o, regeln, _stadt_live(d, richtung, jetzt) if plan else None, jetzt)
         daten.update({"stadt": _stadt_waehlbar(info, o, d, jetzt) if plan else info, "schluessel": k,
                       "gewaehlt": k == g_key and not offen, "wird_gewaehlt": k == offen,
                       "empfohlen": k == empfohlen, "fahrplan": k != g_key})

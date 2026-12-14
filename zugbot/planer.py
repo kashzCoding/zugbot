@@ -39,6 +39,9 @@ NAHVERKEHR_STADT = ["BUS", "TRAM"]   # für das Stück Hbf <-> Schloss/WBP
 AUSFALL_VORLAUF_MIN = 10
 AUSFALL_FRUEHER_MIN = 90
 
+# Tram/Bus mit mehr "Verspätung" ist ein Datenfehler (14.12.: Bus RH 15:28 "kommt" 17:44)
+GEISTER_MIN = 30
+
 
 @dataclass
 class Ergebnis:
@@ -320,10 +323,11 @@ class Planer:
                         or not self._direkt_am_halt(t, nach, ende=True):
                     continue
                 a = f[0]
-                if (a.linie, a.ab_plan) in gesehen:
+                if a.ausfall or _geist(a) or (a.linie, a.ab_plan) in gesehen:
                     continue
                 gesehen.add((a.linie, a.ab_plan))
                 fahrten.append({"ab": a.ab_plan.isoformat(), "an": a.an_plan.isoformat(), "linie": a.linie,
+                                "ab_ist": a.ab.isoformat(), "an_ist": a.an.isoformat(),
                                 "von": a.von.name, "von_id": a.von.id, "nach": a.nach.name,
                                 "steig": a.gleis_ab})
         fahrten.sort(key=lambda x: x["ab"])
@@ -446,7 +450,7 @@ class Planer:
                     continue
                 weg = v.wie(([Teil(gefahren)] if gefahren else []) + [t])
                 self.gleise.ergaenzen(weg)
-                if _erste_fahrt(t).ab > jetzt and passt(weg):
+                if _erste_fahrt(t).ab > jetzt and not _geist(_erste_fahrt(t)) and passt(weg):
                     wege.append(weg)
         if not wege:
             return bisher
@@ -634,6 +638,11 @@ def _nummer(linie: str) -> str:
 def _hat_zug(v: Verbindung, nummer: str, ab_plan: datetime) -> bool:
     """Enthält die Verbindung genau diesen Zug (Liniennummer und Plan-Abfahrt)?"""
     return any(_nummer(a.linie) == nummer and a.ab_plan == ab_plan for a in v.fahrten)
+
+
+def _geist(a: Abschnitt) -> bool:
+    """Tram/Bus mit unglaubwürdiger Verspätung (falsch zugeordnete Echtzeit)."""
+    return a.produkt in ("tram", "bus") and a.ab - a.ab_plan > timedelta(minutes=GEISTER_MIN)
 
 
 def _erste_fahrt(t: Teil) -> Optional[Abschnitt]:

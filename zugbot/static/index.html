@@ -510,15 +510,16 @@ function strahl(o, datum, richtung) {
 let tramWahl = "";    // angetippte Tram: "datum:richtung:pt:linie"
 function stadtBox(st, datum, richtung) {
   const key = f => `${datum}:${richtung}:${f.pt}:${f.linie}`;
+  const zeit = f => esc(f.ab) + (f.plus ? ` +${f.plus}` : "");
   const chip = f => {
     const art = [f.deine ? "deine" : "", f.knapp ? "knapp" : "", f.zu_spaet ? "zu-spaet" : "",
                  tramWahl === key(f) ? "an" : ""].join(" ").trim();
     const titel = `${f.linie}, an ${f.an}${f.knapp ? ", knapp" : ""}${f.zu_spaet ? (richtung === "hin" ? ", zu spät" : ", Zug weg") : ""}`;
-    return f.waehlbar ? `<button type="button" class="${art}" data-tram="${esc(key(f))}" title="${esc(titel)}">${esc(f.ab)} ${esc(f.linie)}</button>`
-      : `<span class="${art}" title="${esc(titel)}">${esc(f.ab)} ${esc(f.linie)}</span>`;
+    return f.waehlbar ? `<button type="button" class="${art}" data-tram="${esc(key(f))}" title="${esc(titel)}">${zeit(f)} ${esc(f.linie)}</button>`
+      : `<span class="${art}" title="${esc(titel)}">${zeit(f)} ${esc(f.linie)}</span>`;
   };
   const gewaehlt = st.fahrten.find(f => f.waehlbar && tramWahl === key(f));
-  const zusatz = f => [`an ${f.an}`, f.knapp ? "Umstieg knapp" : "",
+  const zusatz = f => [f.von ? `ab ${f.von}` : "", `an ${f.an}`, f.knapp ? "Umstieg knapp" : "",
                        f.zu_spaet ? (richtung === "hin" ? "zu spät" : "Zug schon weg") : ""].filter(Boolean).join(" · ");
   const wahl = gewaehlt ? `<div class="tram-wahl"><button type="button" class="knopf primaer klein" data-zug="${esc(gewaehlt.pt)}"
       data-linie="${esc(gewaehlt.linie)}" data-datum="${esc(datum)}" data-richtung="${esc(richtung)}"
