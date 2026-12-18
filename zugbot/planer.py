@@ -640,6 +640,11 @@ def _hat_zug(v: Verbindung, nummer: str, ab_plan: datetime) -> bool:
     return any(_nummer(a.linie) == nummer and a.ab_plan == ab_plan for a in v.fahrten)
 
 
+def hat_zug(v: Verbindung, linie: str, ab_plan: datetime) -> bool:
+    """Enthält die Verbindung genau diesen Zug?"""
+    return _hat_zug(v, _nummer(linie), ab_plan)
+
+
 def _geist(a: Abschnitt) -> bool:
     """Tram/Bus mit unglaubwürdiger Verspätung (falsch zugeordnete Echtzeit)."""
     return a.produkt in ("tram", "bus") and a.ab - a.ab_plan > timedelta(minutes=GEISTER_MIN)

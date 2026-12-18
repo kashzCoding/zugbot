@@ -268,6 +268,8 @@ class Dienst:
                 continue
             p.setdefault("zug", {})[r] = zug
             ab = datetime.fromisoformat(zug["ab_plan"])
+            if zug.get("aus_offen") and planer_mod.hat_zug(Verbindung.aus_dict(p[r]), zug["linie"], ab):
+                continue      # Rückfahrt gerade erst mit genau diesem Zug geplant: kein zweiter Push
             if ab < jetzt - timedelta(minutes=30):
                 continue      # alter Wunsch (z. B. nach einer Neuplanung): der Zug ist längst weg
             neu = self.planer.ab_zug(Verbindung.aus_dict(p[r]), zug["halt_id"], zug["linie"], ab, jetzt)
@@ -290,6 +292,20 @@ class Dienst:
             ntfy.senden("Neuer Plan", texte.kurzfassung(neu, self.regeln)
                         + ("" if klappt else f"\nKommt zu spät an ({neu.an:%H:%M} statt {neu.ziel_zeit:%H:%M})."),
                         "normal")
+
+    def _plan_b(self, v: Verbindung, d: date, richtung: str, jetzt: datetime) -> Optional[Verbindung]:
+        """Anschluss weg und du hast dir einen Plan B gemerkt: auf diesen Zug umstellen."""
+        zug = wuensche.plan_b(wuensche.laden(), d, richtung)
+        if not zug:
+            return None
+        ab = datetime.fromisoformat(zug["ab_plan"])
+        if ab <= jetzt or planer_mod.hat_zug(v, zug["linie"], ab):
+            return None       # schon weg, oder er ist selbst der Anschluss, der nicht klappt
+        neu = self.planer.ab_zug(v, zug["halt_id"], zug["linie"], ab, jetzt)
+        if neu:
+            log.info("Plan B für %s %s: %s", d, richtung, neu.schluessel())
+            neu.hinweis = f"Dein Plan B: {zug['linie']} {ab:%H:%M}"
+        return neu
 
     def _optionen_live(self, p: dict, richtung: str, gewaehlt: Verbindung, jetzt: datetime) -> None:
         """Alle Optionen mit DB-Echtzeit auffrischen und Kombinationen "anderer Zug,
@@ -401,6 +417,8 @@ class Dienst:
         if ueberwachung.braucht_neuplanung(meldungen):
             erg = self.planer.rettung(v_neu, jetzt)
             neu = erg.verbindung if erg else None
+            if not ausfall:
+                neu = self._plan_b(v_neu, d, richtung, jetzt) or neu
             if ueberwachung.ist_besser(neu, v_neu, self.regeln, jetzt):
                 klappt = richtung == "rueck" or not neu.ziel_zeit or neu.an <= neu.ziel_zeit
                 statistik.verpasst_merken(p, richtung, v_neu, self.regeln, jetzt)
@@ -510,4 +528,4 @@ def _alternative(art: str, zug, bis: datetime, an: Optional[datetime] = None) ->
     """Knopf im Dashboard: diesen Zug nehmen (über denselben Weg wie "Nehme ich")."""
     return {"art": art, "halt_id": zug.von.id, "linie": zug.linie,
             "pt": f"{zug.ab_plan:%y%m%d%H%M}", "ab": f"{zug.ab:%H:%M}",
-            "an": f"{an:%H:%M}" if an else "", "bis": bis.isoformat()}
+            "an": f"{an:%H:%M}" if an else "", "bis": bis.isoformat(), "gleis": zug.gleis_ab or ""}

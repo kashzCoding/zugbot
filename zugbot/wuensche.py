@@ -3,6 +3,7 @@
 - eigene Zeiten: Ankunft (zählt wie Vorlesungsbeginn), Rückfahrt frühestens ab, Campus
 - gewählte Verbindung: welche der Optionen der Dienst überwachen soll
 - genommener Zug: "Ich nehme diesen Zug" auf der Abfahrtstafel
+- Plan B: Ausweichzug, auf den der Dienst umstellt, sobald dein Anschluss weg ist
 
 Eigene Datei statt zustand.json: Dashboard und "zugbot anpassen" schreiben hier,
 der Dienst liest nur. So überschreibt der Dienst beim Speichern keinen Wunsch,
@@ -55,7 +56,7 @@ def _aendern(funktion) -> None:
             w = {}
         funktion(w)
         heute = _heute().isoformat()
-        for bereich in ("anpassungen", "wahl", "zug"):       # Vergangenes aufräumen
+        for bereich in ("anpassungen", "wahl", "zug", "plan_b"):       # Vergangenes aufräumen
             for k in list(w.get(bereich, {})):
                 if k[:10] < heute:
                     del w[bereich][k]
@@ -202,6 +203,20 @@ def zug_nehmen(d: date, richtung: str, zug: dict) -> None:
     _aendern(f)
 
 
+def plan_b_merken(d: date, richtung: str, zug: Optional[dict]) -> None:
+    """zug wie bei zug_nehmen, None = nicht mehr merken."""
+    if richtung not in ("hin", "rueck"):
+        raise ValueError("Richtung muss hin oder rueck sein.")
+
+    def f(w):
+        if zug:
+            w.setdefault("plan_b", {})[f"{d.isoformat()}:{richtung}"] = zug
+        else:
+            w.get("plan_b", {}).pop(f"{d.isoformat()}:{richtung}", None)
+
+    _aendern(f)
+
+
 def hin_eingaben(a: Optional[dict]) -> tuple:
     """Was von den eigenen Zeiten die Hinfahrt bestimmt."""
     a = a or {}
@@ -225,6 +240,10 @@ def wahl(w: dict, d: date, richtung: str) -> Optional[str]:
 
 def zug(w: dict, d: date, richtung: str) -> Optional[dict]:
     return w.get("zug", {}).get(f"{d.isoformat()}:{richtung}")
+
+
+def plan_b(w: dict, d: date, richtung: str) -> Optional[dict]:
+    return w.get("plan_b", {}).get(f"{d.isoformat()}:{richtung}")
 
 
 def beschreibung(a: Optional[dict]) -> str:

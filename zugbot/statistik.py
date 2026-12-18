@@ -258,6 +258,22 @@ def _serie(zeilen: list) -> int:
     return n
 
 
+def _wochen(zeilen: list, montag: date) -> list[dict]:
+    """Semester-Ansicht: eine Summe je Kalenderwoche, von der ersten Fahrt bis heute."""
+    je: dict[date, dict] = {}
+    for r in zeilen:
+        d = date.fromisoformat(r["datum"])
+        w = je.setdefault(d - timedelta(days=d.weekday()), {"zug": 0, "warten": 0, "verspaetung": 0})
+        w["zug"] += r["zug_min"]
+        w["warten"] += r["warten_min"]
+        w["verspaetung"] += r["verspaetung_min"]
+    leer = {"zug": 0, "warten": 0, "verspaetung": 0}
+    erste = min(je)
+    anzahl = (montag - erste).days // 7 + 1
+    return [{"name": f"{w.day}.{w.month}.", "heute": w == montag, **je.get(w, leer)}
+            for w in (erste + timedelta(weeks=i) for i in range(anzahl))]
+
+
 def heute_gefahren(heute: date) -> list[dict]:
     """Angekommene Fahrten von heute, für den Knopf "nicht gefahren"."""
     with _db() as db:
@@ -278,6 +294,12 @@ def auswerten(heute: date, semester_ab: Optional[date] = None) -> dict:
     woche = [r for r in alle if r["datum"] >= montag.isoformat()]
     von_heute = [r for r in alle if r["datum"] == heute.isoformat()]
     erste = date.fromisoformat(alle[0]["datum"])
+    summe = lambda zeilen, spalte: sum(r[spalte] for r in zeilen)
+
+    def anschluesse(zeilen) -> str:
+        umstiege, verpasst = summe(zeilen, "umstiege"), summe(zeilen, "verpasst")
+        return f"{max(0, umstiege - verpasst)} von {umstiege}" if umstiege else ""
+
     ergebnis = {
         "leer": False,
         "semester": _dauer(minuten(alle)), "semester_km": _km(alle),
@@ -285,6 +307,9 @@ def auswerten(heute: date, semester_ab: Optional[date] = None) -> dict:
         "seit": f"{erste:%d.%m.}" if semester_ab is None or erste - semester_ab > timedelta(days=7) else "",
         "heute": _dauer(minuten(von_heute)) if von_heute else "",
         "serie": _serie(alle), "woche": None,
+        "gesamt": {"minuten": minuten(alle), "warten_min": summe(alle, "warten_min"),
+                   "verspaetung": summe(alle, "verspaetung_min"), "anschluesse": anschluesse(alle),
+                   "km": _km(alle), "wochen": _wochen(alle, montag)},
     }
     if woche:
         tage = []
@@ -295,12 +320,12 @@ def auswerten(heute: date, semester_ab: Optional[date] = None) -> dict:
                 continue       # Wochenende nur, wenn du gefahren bist
             zug, warten = (sum(r[s] for r in zeilen) for s in ("zug_min", "warten_min"))
             tage.append({"name": name, "zug": zug, "warten": warten, "heute": d == heute.isoformat(),
+                         "verspaetung": summe(zeilen, "verspaetung_min"),
                          "text": _dauer(zug + warten) if zeilen else ""})
-        umstiege, verpasst = (sum(r[s] for r in woche) for s in ("umstiege", "verpasst"))
         ergebnis["woche"] = {
-            "gesamt": _dauer(minuten(woche)),
+            "gesamt": _dauer(minuten(woche)), "minuten": minuten(woche), "warten_min": summe(woche, "warten_min"),
             "zug": _dauer(sum(r["zug_min"] for r in woche)), "warten": _dauer(sum(r["warten_min"] for r in woche)),
             "tage": tage, "verspaetung": sum(r["verspaetung_min"] for r in woche),
-            "anschluesse": f"{max(0, umstiege - verpasst)} von {umstiege}" if umstiege else "",
+            "anschluesse": anschluesse(woche),
             "km": _km(woche)}
     return ergebnis

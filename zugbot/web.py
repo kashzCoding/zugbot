@@ -40,7 +40,7 @@ BILDER = {
     "logo.svg": "image/svg+xml",
     "apple-touch-icon.png": "image/png",   # Symbol für "Zum Home-Bildschirm"
     "favicon-32.png": "image/png",
-    "figtree.woff2": "font/woff2",         # Schrift selbst ausliefern statt von Google
+    "geist.woff2": "font/woff2",           # Schrift selbst ausliefern statt von Google
 }
 MAX_ANFRAGE_BYTES = 4096
 ABENDS_ERLEDIGT_AB = 21   # ab dann zeigt die blaue Box bei offener Rückfahrt "erledigt" und morgen
@@ -185,8 +185,28 @@ def stapel(v: Verbindung, regeln: Regeln) -> list[dict]:
             "kachel": kachel, "kachel_titel": kachel_titel,
             "plus": "fällt aus" if a.ausfall else (f"+{plus}" if plus > 0 else ""),
             "knapp": bool(u and (not u.reicht or u.minuten < u.minuten_plan)),
+            # Zahlen für die Seite "Jetzt", die daraus ihre Sätze baut
+            "plus_min": max(0, a.verspaetung_ab), "ausfall": a.ausfall,
+            "umstieg_min": u.minuten if u else None, "gleis": a.gleis_ab or "", "gleis_an": a.gleis_an or "",
+            "gleis_alt": a.gleis_ab_plan if _gleis_wechsel(a) else "",
+            "richtung": texte.kurzname(a.richtung),
         })
     return karten
+
+
+KNAPP_UNTER_MIN = 5
+
+
+def knapp(v: Verbindung, regeln: Regeln, jetzt: datetime) -> Optional[dict]:
+    """Der nächste Umstieg, der unter 5 min liegt oder nach den Regeln nicht reicht."""
+    fahrten = v.fahrten
+    for u in bewertung.umstiege(v, regeln):
+        an, ab = fahrten[u.nach_index], fahrten[u.nach_index + 1]
+        if ab.ab > jetzt and (u.minuten < KNAPP_UNTER_MIN or not u.reicht):
+            return {"minuten": u.minuten, "verpasst": u.verpasst, "ort": texte.kurzname(u.ort),
+                    "von_gleis": an.gleis_an or "", "nach_gleis": ab.gleis_ab or "",
+                    "steig": ab.ist_steig, "linie": ab.linie}
+    return None
 
 
 def _alternativen(p: Optional[dict], richtung: str, jetzt: datetime) -> list[dict]:
@@ -195,7 +215,12 @@ def _alternativen(p: Optional[dict], richtung: str, jetzt: datetime) -> list[dic
             if datetime.fromisoformat(a["bis"]) > jetzt]
 
 
-def _alternative_text(a: dict, v: Verbindung) -> dict:
+def _ist_gemerkt(a: dict, plan_b: Optional[dict]) -> bool:
+    return bool(plan_b) and plan_b["linie"] == a["linie"] and \
+        f"{datetime.fromisoformat(plan_b['ab_plan']):%y%m%d%H%M}" == a["pt"]
+
+
+def _alternative_text(a: dict, v: Verbindung, plan_b: Optional[dict] = None) -> dict:
     """Text und Knopf für einen Ausweichzug in der Kopfkarte."""
     if a["art"] == "wahl":
         aktuell = any(x.linie == a["linie"] and f"{x.ab_plan:%y%m%d%H%M}" == a["pt"] for x in v.fahrten)
@@ -204,7 +229,7 @@ def _alternative_text(a: dict, v: Verbindung) -> dict:
                     aktuell=aktuell, knopf="Nehme ich")
     if a["art"] == "plan_b":
         return dict(a, text=f"Anschluss nicht bekommen? {a['linie']} {a['ab']}" + (f", an {a['an']}" if a["an"] else ""),
-                    knopf=f"{a['linie']} nehmen")
+                    knopf=f"{a['linie']} nehmen", gemerkt=_ist_gemerkt(a, plan_b))
     return dict(a, text=f"{a['linie']} {a['ab']} doch bekommen?", knopf="Ja, bin drin")
 
 
@@ -283,9 +308,67 @@ def _tafel_roh(p: dict, d, richtung: str, jetzt: datetime) -> Optional[dict]:
     return max(kandidaten, key=lambda t: t["stand"]) if kandidaten else None
 
 
+_LISTE: dict[tuple, dict] = {}     # zuletzt gezeigte Zugliste: (Datum, Richtung) -> Tafel
+
+
+def _db_gleise():
+    global _gleise
+    if _gleise is None:
+        from .gleise import DbGleise
+        _gleise = DbGleise(config.einstellungen())
+    return _gleise
+
+
+def zugliste(richtung: str, jetzt: Optional[datetime] = None) -> dict:
+    """Seite "Abfahrt": die nächsten Züge heute in eine Richtung, auch ohne geplante
+    Fahrt (Rückfahrt noch offen). "leer" sagt, warum es nichts zu zeigen gibt."""
+    jetzt = jetzt or datetime.now(config.zeitzone())
+    if richtung not in ("hin", "rueck"):
+        raise ValueError("Richtung muss hin oder rueck sein.")
+    d = jetzt.date()
+    e = config.einstellungen()
+    p = zustand.plan(zustand.laden(), d)
+    antwort = {"richtung": richtung, "datum": d.isoformat(), "zuege": [], "leer": "", "bahnhof": "",
+               "stand": f"{jetzt:%H:%M}", "ziel_name": "", "offen": False, "fehler": ""}
+    if not p:
+        return {**antwort, "leer": "Für heute gibt es noch keinen Plan."}
+    if p["tag"]["frei"]:
+        return {**antwort, "leer": "Heute ist frei."}
+    v = Verbindung.aus_dict(p[richtung]) if p.get(richtung) else None
+    antwort["offen"] = offen = richtung == "rueck" and bool(p.get("rueck_offen"))
+    if v and v.an <= jetzt:
+        return {**antwort, "leer": f"Du bist seit {v.an:%H:%M} da."}
+    if v is None and not offen:
+        return {**antwort, "leer": p.get("fehler") or "Heute ist keine Fahrt geplant."}
+    if v:
+        t = tafel_mod.bauen(v, jetzt, _db_gleise(), Regeln.aus_einstellungen(e), e, liste=True)
+        antwort["ziel_name"] = texte.ziel_name(v)
+    else:
+        # vor dem Ende der Vorlesung nur Züge ab kurz davor: früher fährst du kaum
+        vorschlag = _rueck_vorschlaege(p, jetzt)
+        ab = jetzt
+        if vorschlag:
+            h, m = map(int, vorschlag[0]["zeit"].split(":"))
+            ab = jetzt.replace(hour=h, minute=m, second=0, microsecond=0) - timedelta(minutes=60)
+        t = tafel_mod.ohne_plan(richtung, p["tag"]["campus"], ab, jetzt, _db_gleise(), e)
+        antwort["ziel_name"] = "Gelnhausen"
+    if t is None:
+        return {**antwort, "leer": "Echte Abfahrten bekomme ich gerade nicht."}
+    _LISTE[(d.isoformat(), richtung)] = t
+    zuege = _mit_ankunft(t, p, d, richtung)
+    for z in zuege:
+        plan = datetime.strptime(z["pt"], "%y%m%d%H%M").replace(tzinfo=config.zeitzone())
+        z["ab_iso"] = (plan + timedelta(minutes=z["plus"])).isoformat()
+    return {**antwort, "zuege": zuege, "bahnhof": t["bahnhof"],
+            "fehler": (p.get("zug_fehler") or {}).get(richtung, ""),
+            "leer": "" if zuege else
+            # Die Liste reicht nur etwa 3 h voraus, "heute" stimmt also erst spät am Abend
+            "Heute fährt hier nichts mehr in deine Richtung." if jetzt.hour >= 21 else
+            "In den nächsten Stunden fährt hier nichts in deine Richtung."}
+
+
 def tafel_laden(daten: dict, jetzt: Optional[datetime] = None) -> dict:
     """"Andere Züge anzeigen": Abfahrtstafel sofort laden, auch Stunden vor der Fahrt."""
-    global _gleise
     jetzt = jetzt or datetime.now(config.zeitzone())
     d = wuensche.datum_lesen(str(daten.get("datum", "")), jetzt.date())
     richtung = daten.get("richtung")
@@ -297,10 +380,7 @@ def tafel_laden(daten: dict, jetzt: Optional[datetime] = None) -> dict:
     if v is None:
         raise ValueError("Für diese Fahrt gibt es keinen Plan.")
     e = config.einstellungen()
-    if _gleise is None:
-        from .gleise import DbGleise
-        _gleise = DbGleise(e)
-    t = tafel_mod.bauen(v, jetzt, _gleise, Regeln.aus_einstellungen(e), e, immer=True)
+    t = tafel_mod.bauen(v, jetzt, _db_gleise(), Regeln.aus_einstellungen(e), e, immer=True)
     if not t or not t["zuege"]:
         raise ValueError("Für diesen Bahnhof bekomme ich gerade keine Abfahrten.")
     _TAFEL_WUNSCH[(d.isoformat(), richtung)] = t
@@ -396,11 +476,34 @@ _ankunft_laeuft = False
 _planer = None
 
 
+def _ankuenfte_ohne_plan(halt_id: str, richtung: str, offen: list[tuple], tz) -> None:
+    """Rückfahrt noch offen: eine Suche je Zug nach Gelnhausen, frühere Treffer zählen mit."""
+    ziel = config.einstellungen()["haltestellen"]["gelnhausen"]["id"]
+    gefunden: dict[tuple, str] = {}
+    for linie, pt in offen:
+        ab = datetime.strptime(pt, "%y%m%d%H%M").replace(tzinfo=tz)
+        key = (_nummer(linie), pt)
+        if key not in gefunden:
+            try:
+                for teil in _planer._suche(halt_id, ziel, abfahrt=ab - timedelta(minutes=1), anzahl=5):
+                    fahrten = [a for a in teil.abschnitte if not a.fussweg]
+                    if fahrten:
+                        k = (_nummer(fahrten[0].linie), f"{fahrten[0].ab_plan:%y%m%d%H%M}")
+                        an = f"{fahrten[-1].an:%H:%M}"
+                        gefunden[k] = min(gefunden.get(k, an), an)
+            except Exception as exc:       # nur Zusatzinfo: nie die Seite stören
+                log.info("Ankunft für %s %s nicht berechenbar: %s", linie, pt, exc)
+        _ANKUNFT[(halt_id, linie, pt)] = (time.monotonic(), gefunden.get(key, ""))
+
+
 def _ankuenfte_rechnen(d, richtung: str, halt_id: str, offen: list[tuple]) -> None:
     global _ankunft_laeuft
     try:
         _planer_holen()
         tz = config.zeitzone()
+        if zustand.verbindung(zustand.laden(), d, richtung) is None:
+            _ankuenfte_ohne_plan(halt_id, richtung, offen, tz)
+            return
         for linie, pt in offen:
             text = ""
             try:
@@ -676,7 +779,9 @@ def dashboard_daten(offen: frozenset = frozenset()) -> dict:
             kopf = fahrt_daten(v, regeln, jetzt)
             kopf.update({"datum": heute.isoformat(), "r": r,
                          "stapel": stapel(v, regeln), "ziel_kurz": texte.ziel_name(v),
-                         "alternativen": [_alternative_text(a, v) for a in _alternativen(p_heute, r, jetzt)],
+                         "knapp": knapp(v, regeln, jetzt),
+                         "alternativen": [_alternative_text(a, v, wuensche.plan_b(w, heute, r))
+                                          for a in _alternativen(p_heute, r, jetzt)],
                          # Ausfall: im Dashboard fragen, welchen Zug du nimmst
                          "wahl_titel": f"{(p_heute.get('ausfall_ersetzt') or {}).get(r, '')} Welchen Zug nimmst du?"
                                        if (p_heute.get("ausfall_ersetzt") or {}).get(r) else ""})
@@ -707,6 +812,8 @@ def dashboard_daten(offen: frozenset = frozenset()) -> dict:
         "modus": ("Live · " if modus == "nah" else "") + (f"geprüft {geprueft}" if geprueft else "startet"),
         "stoerung": "; ".join(selbsttest) or
                     ("Bahndaten gerade nicht erreichbar, Stand kann veraltet sein." if status.get("fehler") else ""),
+        # Stand der Fahrt, die vorn steht; ohne geprüfte Fahrt der letzte Takt des Dienstes
+        "stand_iso": ((p_heute or {}).get("geprueft") or {}).get(kopf.get("r")) or status.get("takt_um") or "",
         "aktualisiert": datetime.fromisoformat(status["takt_um"]).strftime("%H:%M") if status.get("takt_um") else "",
         "kopf": kopf,
         "meldungen": [{"um": m["um"][11:16], "titel": m["titel"], "text": m["text"], "prio": m.get("prio", "")}
@@ -790,6 +897,28 @@ def anpassen(daten: dict, jetzt: Optional[datetime] = None) -> dict:
     return {"ok": True, "text": f"Gespeichert ({wuensche.beschreibung(a)}), wird neu geplant.{hinweis}"}
 
 
+WEG_ZUM_HBF_MIN = 30
+
+
+def plan_b_merken(daten: dict, jetzt: Optional[datetime] = None) -> dict:
+    """"Plan B merken": Der Dienst stellt darauf um, sobald dein Anschluss weg ist."""
+    jetzt = jetzt or datetime.now(config.zeitzone())
+    d = wuensche.datum_lesen(str(daten.get("datum", "")), jetzt.date())
+    richtung, merken = daten.get("richtung"), daten.get("merken")
+    if richtung not in ("hin", "rueck") or not isinstance(merken, bool):
+        raise ValueError("Anfrage ungültig.")
+    if not merken:
+        wuensche.plan_b_merken(d, richtung, None)
+        return {"ok": True, "text": "Plan B vergessen."}
+    a = next((a for a in _alternativen(zustand.plan(zustand.laden(), d), richtung, jetzt)
+              if a["art"] == "plan_b" and a["pt"] == daten.get("pt") and a["linie"] == daten.get("linie")), None)
+    if a is None:
+        raise ValueError("Diesen Zug kenne ich nicht (mehr), bitte neu laden.")
+    ab_plan = datetime.strptime(a["pt"], "%y%m%d%H%M").replace(tzinfo=config.zeitzone())
+    wuensche.plan_b_merken(d, richtung, {"halt_id": a["halt_id"], "linie": a["linie"], "ab_plan": ab_plan.isoformat()})
+    return {"ok": True, "text": f"{a['linie']} {a['ab']} gemerkt."}
+
+
 def zug_nehmen(daten: dict, jetzt: Optional[datetime] = None) -> dict:
     """"Ich nehme diesen Zug" von der Abfahrtstafel."""
     jetzt = jetzt or datetime.now(config.zeitzone())
@@ -797,9 +926,13 @@ def zug_nehmen(daten: dict, jetzt: Optional[datetime] = None) -> dict:
     richtung, pt = daten.get("richtung"), str(daten.get("pt", ""))
     p = zustand.plan(zustand.laden(), d)
     tafel = _tafel_roh(p or {}, d, richtung, jetzt) if richtung in ("hin", "rueck") else None
-    zug = next((z for z in (tafel or {}).get("zuege", [])
-                if z["pt"] == pt and z["linie"] == daten.get("linie")), None)
-    halt_id = (tafel or {}).get("halt_id")
+    zug = halt_id = None
+    for t in (_LISTE.get((d.isoformat(), richtung)), tafel):
+        zug = zug or next((z for z in (t or {}).get("zuege", [])
+                           if z["pt"] == pt and z["linie"] == daten.get("linie")), None)
+        if zug:
+            halt_id = t["halt_id"]
+            break
     if zug is None:
         # Knöpfe in der Kopfkarte: Ausweichzug ("nicht bekommen") oder alter Zug ("doch bekommen")
         alt = next((a for a in _alternativen(p, richtung, jetzt)
@@ -816,14 +949,22 @@ def zug_nehmen(daten: dict, jetzt: Optional[datetime] = None) -> dict:
     if zug["ausfall"]:
         raise ValueError("Dieser Zug fällt aus.")
     ab_plan = datetime.strptime(pt, "%y%m%d%H%M").replace(tzinfo=config.zeitzone())
-    wuensche.zug_nehmen(d, richtung, {"halt_id": halt_id, "linie": zug["linie"],
-                                      "ab_plan": ab_plan.isoformat()})
+    wunsch = {"halt_id": halt_id, "linie": zug["linie"], "ab_plan": ab_plan.isoformat()}
+    if richtung == "rueck" and p and p.get("rueck_offen"):
+        # Noch keine Rückfahrt geplant: der Zug gibt auch die Zeit vor. Fährt er in
+        # Darmstadt Hbf und du bist am Campus, muss die Tram dorthin noch hineinpassen.
+        halt = tafel_mod.bahnhof_ohne_plan(richtung, p["tag"]["campus"], config.einstellungen())
+        am_campus = halt is not config.einstellungen()["haltestellen"]["darmstadt_hbf"]
+        ab = ab_plan if am_campus else max(jetzt, ab_plan - timedelta(minutes=WEG_ZUM_HBF_MIN))
+        anpassen({"datum": d.isoformat(), "nur_rueck": True, "rueck_ab": f"{ab:%H:%M}"}, jetzt)
+        wunsch["aus_offen"] = True
+    wuensche.zug_nehmen(d, richtung, wunsch)
     return {"ok": True, "text": f"{zug['linie']} {zug['ist']}: Ich plane den Rest der Fahrt, gleich kommt ein Push."}
 
 
 POST_ROUTEN = {"/api/waehlen": waehlen, "/api/anpassen": anpassen, "/api/zug": zug_nehmen,
                "/api/tafel": tafel_laden, "/api/trams": stadt_laden,
-               "/api/gefahren": gefahren}
+               "/api/gefahren": gefahren, "/api/planb": plan_b_merken}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -899,6 +1040,14 @@ class Handler(BaseHTTPRequestHandler):
         elif pfad.lstrip("/") in BILDER:
             name = pfad.lstrip("/")
             self._senden(200, BILDER[name], (STATIC / name).read_bytes(), cache="private, max-age=604800")
+        elif pfad == "/api/zuege":
+            try:
+                self._json(200, zugliste(parse_qs(self.path.partition("?")[2]).get("richtung", [""])[0]))
+            except ValueError as exc:
+                self._json(400, {"fehler": str(exc)})
+            except Exception:
+                log.exception("Zugliste fehlgeschlagen")
+                self._json(500, {"fehler": "intern"})
         elif pfad == "/api/status":
             try:
                 # ?offen=2026-11-09:rueck,... : diese Fahrten zusätzlich ausführlich

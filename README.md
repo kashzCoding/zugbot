@@ -118,9 +118,9 @@ zugbot anpassen                                          # alle eigenen Zeiten a
   gilt nur für Fahrten von oder nach Gelnhausen. Weitere Orte stehen unter `orte:` in
   `config/einstellungen.yaml` (Haltestelle mit `zugbot haltestellen` suchen).
 - **Die Rückfahrt plant der Bot erst, wenn du „Zurück ab“ oder „Spätestens zu Hause um“
-  einträgst.** Am einfachsten direkt auf der Rückfahrt-Karte im Dashboard (Zeitfeld,
-  Schnellwahl nach Vorlesungsende, „Berechnen“). „Zeit löschen“ nimmt sie wieder heraus,
-  Ankunft und Campus bleiben. Zurück zum alten Verhalten (automatisch ab Vorlesungsende):
+  einträgst.** Am einfachsten im Dashboard auf „Abfahrt“ den Zug antippen, mit dem
+  du fährst; er legt auch die Zeit fest. Oder unter „Zeiten anpassen“ eintragen, dort nimmt
+  „Noch offen“ sie wieder heraus. Zurück zum alten Verhalten (automatisch ab Vorlesungsende):
   `rueckweg.nur_mit_eigener_zeit: false` in `config/einstellungen.yaml`.
 - Nach einer Änderung kommt ein Push nur zu der Fahrt, die sich geändert hat. Ändert sich
   nur die Rückfahrtzeit, bleibt die Hinfahrt, wie sie ist.
@@ -221,50 +221,38 @@ aktualisiert sich jede Minute selbst.
 
 **Aufbau:** Drei Seiten zum Wischen, Start ist immer die Mitte (am breiten Bildschirm
 stehen sie nebeneinander):
-- **Fahrplan** (links): Heute/Morgen, Hin- und Rückfahrt zum Aufklappen (immer nur eine offen)
-  mit Verbindungen, Zeitstrahl, Gleisen und Abfahrtstafel, dazu Stundenplan, Meldungen,
+- **Abfahrt** (links): die nächsten Züge mit Echtzeit, Ankunft und Gleis, dazu Stundenplan,
   „Zeiten anpassen“ und Kalender-Abo. Nur diese Seite scrollt.
-- **Jetzt** (Mitte): nur Countdown und Kartenstapel der nächsten Fahrt, abends die für morgen.
-  Bei Ausfall oder verpasstem Anschluss stehen darunter die Ersatzzüge.
-- **Statistik** (rechts): Zeit unterwegs, Pünktlichkeit, Kilometer.
+- **Jetzt** (Mitte): die Minuten bis zum nächsten Schritt, Gleis, Umstieg und Ankunft, abends
+  die Fahrt für morgen. „Mehr zur Fahrt“ zeigt andere Verbindungen, Zeitstrahl, Trams und
+  die Pushes des Tages (`daten/meldungen.json`).
+- **Woche** (rechts): Zeit unterwegs, Verspätung, Anschlüsse, Kilometer, auch fürs Semester.
 
-**Optionen:** Gibt es mehrere passende Verbindungen, stehen sie als Zeit-Chips in der
-aufgeklappten Fahrt, jeweils mit Live-Status („+12 min“, „fällt aus“, „Anschluss weg“). Antippen zeigt
-sie an (am Mac auch mit den Pfeiltasten auf den Chips). Der grüne Punkt markiert die überwachte Fahrt. „Diese nehmen“ macht die
-angezeigte Option zur überwachten. Alle Züge haben DB-Echtzeit; kommt ein anderer
-(z. B. verspäteter) Zug rechtzeitig am selben Umstiegsbahnhof an, erscheint er als eigene
-Option „… bis Frankfurt Hbf, dann weiter wie geplant“.
+**Zug wählen:** Auf „Abfahrt“ antippen. Du hast 5 Sekunden für „Rückgängig“, dann plant der
+Bot den Rest der Fahrt ab diesem Zug, überwacht ab dann ihn und schickt den neuen Plan per
+Push. Für morgen stehen dort nur die geplanten Verbindungen, weiter reicht die DB-Tafel nicht.
 
-**Countdown:** Zählt die Minuten bis zur Abfahrt selbst herunter. Unterwegs zeigt er nur den nächsten Schritt (Umstieg wo, welcher Zug, welches Gleis).
+**Plan B:** Wird ein Umstieg knapp (unter 5 min), zeigt „Jetzt“ den nächsten Zug danach. Mit
+„Plan B merken“ stellt der Bot von selbst auf ihn um, sobald dein Anschluss weg ist.
 
 **Statistik:** Gespeichert wird jede Verbindung, die bei deiner Ankunft im Plan stand, auf
-dem Pi in `daten/statistik.db`. Bist du doch nicht gefahren, tippe am selben Tag auf „Fahrplan“
-bei der Fahrt auf „nicht gefahren“. Die Verspätung zählt gegen den Plan bei deiner Abfahrt; ein Anschluss
+dem Pi in `daten/statistik.db`. Bist du doch nicht gefahren, tippe am selben Tag
+nach der Ankunft auf „Nicht gefahren“. Die Verspätung zählt gegen den Plan bei deiner Abfahrt; ein Anschluss
 gilt als verpasst, wenn der Bot dich deswegen unterwegs umplanen musste. Im Fahrplan stehen
 keine Kilometer, deshalb misst der Bot sie am Streckenverlauf. Löschen kann die Datei nur,
 wer sie von Hand entfernt; ein Deploy lässt `daten/` in Ruhe.
 
-**Meldungen heute:** Die Pushes des Tages zum Nachlesen (`daten/meldungen.json`).
-
-**Andere Züge anzeigen:** Lädt die Abfahrtstafel sofort, auch Stunden vor der Fahrt (nur heute).
-
-**Abfahrtstafel:** Ab 90 min vor deinem nächsten Zug steht unter der Fahrt die Tafel
-dieses Bahnhofs, nur Nahverkehr in deine Richtung, mit Echtzeit. Steigst du in einen
-anderen Zug, tippe „Nehme ich“: Der Bot plant den Rest der Fahrt ab diesem Zug, überwacht
-ab dann ihn und schickt den neuen Plan per Push. An einem Umstiegsbahnhof zählt die Tafel
-erst ab deiner Ankunft dort.
-
 **Tram oder Bus selbst wählen:** Am Umstieg Darmstadt Hbf (hin) bzw. am Campus (zurück)
-stehen die passenden Trams und Busse. Die Abfahrtstafel kennt nur Züge, deshalb wählst
-du sie hier: Zeit antippen, dann „… nehme ich“. Der Bot plant ab dieser Tram weiter wie
+stehen die passenden Trams und Busse. Die Liste auf „Abfahrt“ kennt nur Züge, deshalb
+wählst du sie unter „Mehr zur Fahrt“: Zeit antippen, dann „… nehme ich“. Der Bot plant ab dieser Tram weiter wie
 bei einem Zug. Hin stehen alle ab deiner echten Zugankunft da, auch wenn du damit zu
-spät kommst (grau); orange heißt: weniger Umstiegszeit als die 7 min der Regel.
+spät kommst; „knapp“ heißt: weniger Umstiegszeit als die 7 min der Regel.
 „Weitere Trams laden“ holt die aktuellen Abfahrten live (nur heute), z. B. bei großer
 Verspätung. Nur auf dem Standardweg über Darmstadt Hbf.
 
 **Schnell laden:** Ausführlich geladen wird nur die Hauptfahrt (Hinfahrt, bis du
-angekommen bist, danach die Rückfahrt). Die andere ist zugeklappt und lädt erst beim
-Aufklappen. Alles Rechnen mit Bahndaten macht der Dienst im Hintergrund; das Dashboard
+angekommen bist, danach die Rückfahrt). Die andere lädt erst, wenn
+du sie ansiehst. Alles Rechnen mit Bahndaten macht der Dienst im Hintergrund; das Dashboard
 liest nur. Seite, Logo und Schrift bleiben im Browser zwischengespeichert (Seite 10 min,
 nach einem Deploy also spätestens dann aktuell).
 
@@ -278,7 +266,7 @@ bei Transitous an.
 **Schutz:** Die Seite liegt unter `/<DASHBOARD_SCHLUESSEL>/` (zufällig, aus der `.env`),
 alle anderen Pfade liefern 404. Wer die vollständige Adresse kennt, sieht deinen Fahrplan
 und kann Optionen wählen und Zeiten ändern, also nicht weitergeben. Geschrieben werden nur
-JSON-Anfragen an `api/waehlen` und `api/anpassen`, mit geprüften Werten. Die Seite schickt keinen Referer an andere Seiten und ist für
+JSON-Anfragen (z. B. `api/waehlen`, `api/zug`, `api/planb`, `api/anpassen`), mit geprüften Werten. Die Seite schickt keinen Referer an andere Seiten und ist für
 Suchmaschinen gesperrt. Das Dashboard selbst lauscht nur auf `127.0.0.1:8080`; von außen
 kommt man nur über Funnel hinein.
 
@@ -366,4 +354,4 @@ Typische Probleme:
   mit Kontakt, sparsame Abfragen, quelloffener, nicht kommerzieller Einsatz).
   Der Bot stellt etwa 10–25 Suchanfragen am Tag, Aktualisierungen laufen über `refresh-itinerary`.
 - Zug-Echtzeit und Gleise: DB Timetables API (DB InfraGO), mit eigenem Schlüssel.
-- Schrift: Figtree, SIL Open Font License (`zugbot/static/OFL-Figtree.txt`).
+- Schrift: Geist, SIL Open Font License (`zugbot/static/OFL-Geist.txt`).

@@ -133,8 +133,8 @@ def test_waehlen_unbekannt(basis, wunschdatei):
 
 
 def test_schrift_nur_mit_schluessel(basis):
-    assert status(f"{basis}/{SCHLUESSEL}/figtree.woff2")[0] == 200
-    assert status(f"{basis}/figtree.woff2")[0] == 404
+    assert status(f"{basis}/{SCHLUESSEL}/geist.woff2")[0] == 200
+    assert status(f"{basis}/geist.woff2")[0] == 404
 
 
 def test_zug_unbekannt(basis, wunschdatei):
