@@ -269,6 +269,22 @@ JSON-Anfragen an `api/waehlen` und `api/anpassen`, mit geprüften Werten. Die Se
 Suchmaschinen gesperrt. Das Dashboard selbst lauscht nur auf `127.0.0.1:8080`; von außen
 kommt man nur über Funnel hinein.
 
+### Kalender-Abo
+
+Unten im Dashboard auf „Fahrten im Kalender abonnieren“ tippen, auf dem iPhone bestätigen.
+Im Kalender „Zug-Bot“ steht dann je Fahrt ein Termin mit Umstiegen und Gleisen in der Notiz.
+Nimmst du einen anderen Zug, ändert sich derselbe Termin. Es stehen nur Planzeiten drin:
+Wann das iPhone nachlädt, regelst du unter Einstellungen > Apps > Kalender > Kalenderaccounts >
+Datenabgleich. Verspätungen kommen weiter als Push.
+
+Die Adresse `/kalender/<KALENDER_SCHLUESSEL>.ics` hat einen eigenen Schlüssel und kann nur
+lesen. Wer sie kennt, sieht deine Fahrten, kommt aber nicht ins Dashboard. Neuen Schlüssel
+würfeln (danach neu abonnieren):
+
+```bash
+sed -i '/^KALENDER_SCHLUESSEL=/d' ~/zugbot/.env && bash ~/zugbot/deploy/install.sh
+```
+
 ### Weckzeit: `/api/wecker`
 
 `https://tradingbot.tailed8a6b.ts.net/<schlüssel>/api/wecker` liefert die Weckzeit für

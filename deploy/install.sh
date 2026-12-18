@@ -37,6 +37,13 @@ if ! grep -q '^DASHBOARD_SCHLUESSEL=.\+' .env; then
   echo "DASHBOARD_SCHLUESSEL=$SCHLUESSEL" >> .env
   echo "Dashboard-Schlüssel angelegt (siehe 'zugbot dashboard-url')"
 fi
+# Kalender-Schlüssel ebenso (nur lesend, getrennt vom Dashboard)
+if ! grep -q '^KALENDER_SCHLUESSEL=.\+' .env; then
+  SCHLUESSEL="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+  sed -i '/^KALENDER_SCHLUESSEL=/d' .env
+  echo "KALENDER_SCHLUESSEL=$SCHLUESSEL" >> .env
+  echo "Kalender-Schlüssel angelegt (Abo-Link steht unten im Dashboard)"
+fi
 
 # 3) Befehl "zugbot" überall verfügbar machen
 sudo ln -sf "$HOME/zugbot/venv/bin/zugbot" /usr/local/bin/zugbot

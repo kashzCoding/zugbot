@@ -369,6 +369,7 @@
     </details>
   </section>
   <div class="fuss"><button class="link" type="button" data-aendern="">Zeiten für andere Tage anpassen</button></div>
+  <div class="fuss" id="kalender" hidden><a class="link">Fahrten im Kalender abonnieren</a></div>
   <footer class="fuss">
     <span id="stand"></span><br>
     Fahrplandaten: <a href="https://transitous.org/sources/">Transitous und Quellen</a>,
@@ -1120,6 +1121,10 @@ async function laden() {
                           {cache: "no-store"});
     if (!r.ok) throw new Error("HTTP " + r.status);
     var d = await r.json();
+    // webcal:// öffnet auf dem iPhone direkt "Kalender abonnieren"
+    const kal = document.getElementById("kalender");
+    kal.hidden = !d.kalender;
+    if (d.kalender) kal.firstElementChild.href = `webcal://${location.host}${d.kalender}`;
   } catch (e) {
     // nur hier ist der Pi wirklich nicht erreichbar (Netz, Funnel, Dienst aus)
     document.getElementById("modus").textContent = "Pi nicht erreichbar";

@@ -379,6 +379,8 @@ Er öffnet sich direkt unter den Reitern über „ändern“, „Trotzdem hin?�
 
 ### 4.11 Fuß
 - Link „Zeiten für andere Tage anpassen“.
+- Link „Fahrten im Kalender abonnieren“ (`webcal://`, Pfad aus `kalender` in `api/status`;
+  ausgeblendet, wenn leer).
 - „Zuletzt geprüft 07:12 Uhr · Seite 3f9a1c2“.
 - Quellen: Transitous, OSM, DB. **Diese Angaben sind Pflicht** (Lizenz)
   und müssen bleiben.

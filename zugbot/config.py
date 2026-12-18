@@ -40,6 +40,7 @@ class Env:
     db_client_id: str
     db_api_key: str
     dashboard_schluessel: str
+    kalender_schluessel: str
 
 
 def env() -> Env:
@@ -52,6 +53,7 @@ def env() -> Env:
         db_client_id=os.environ.get("DB_CLIENT_ID", ""),
         db_api_key=os.environ.get("DB_API_KEY", ""),
         dashboard_schluessel=os.environ.get("DASHBOARD_SCHLUESSEL", ""),
+        kalender_schluessel=os.environ.get("KALENDER_SCHLUESSEL", ""),
     )
 
 

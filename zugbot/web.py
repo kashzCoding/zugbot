@@ -8,7 +8,8 @@ Schreiben kann das Dashboard nur Wünsche (wuensche.py): eine Option wählen
 selbst ändert danach der Dienst.
 
 Öffentlich erreichbar über Tailscale Funnel. Schutz: Die Seite antwortet nur
-unter /<DASHBOARD_SCHLUESSEL>/ (aus der .env), alles andere ist 404. Ohne
+unter /<DASHBOARD_SCHLUESSEL>/ (aus der .env), alles andere ist 404. Ausnahme:
+das Kalender-Abo /kalender/<KALENDER_SCHLUESSEL>.ics, nur lesend. Ohne
 Schlüssel in der .env (z. B. am Mac zum Testen) liegt sie unter /.
 """
 
@@ -26,7 +27,7 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import parse_qs
 
-from . import bewertung, config, ntfy, stundenplan, takt, texte, wuensche, zustand
+from . import bewertung, config, kalender, ntfy, stundenplan, takt, texte, wuensche, zustand
 from . import tafel as tafel_mod
 from .bewertung import Regeln
 from .modell import Verbindung, basis_id
@@ -714,6 +715,8 @@ def dashboard_daten(offen: frozenset = frozenset()) -> dict:
         "start_tag": 0 if "leer" not in kopf or kopf.get("r") else 1,
         "anpassen": anpassen_daten(z, w, heute),
         "version": seite_mit_version()[0],
+        # Pfad fürs Kalender-Abo, "" = aus
+        "kalender": f"/kalender/{Handler.kalender_schluessel}.ics" if Handler.kalender_schluessel else "",
     }
 
 
@@ -797,6 +800,7 @@ POST_ROUTEN = {"/api/waehlen": waehlen, "/api/anpassen": anpassen, "/api/zug": z
 
 class Handler(BaseHTTPRequestHandler):
     schluessel = ""   # wird in serve() aus der .env gesetzt
+    kalender_schluessel = ""   # ebenso; leer = kein Kalender-Abo
 
     def _senden(self, code: int, typ: str, daten: bytes, extra: Optional[dict] = None,
                 cache: str = "no-store") -> None:
@@ -826,7 +830,19 @@ class Handler(BaseHTTPRequestHandler):
             return ""                        # /<schluessel> ohne Schrägstrich
         return "/" + teile[2]
 
+    def _ist_kalender(self) -> bool:
+        """Eigener Schlüssel: Wer ihn kennt, sieht die Fahrten, kommt aber nicht ins Dashboard."""
+        return bool(self.kalender_schluessel) and hmac.compare_digest(
+            self.path.split("?")[0].encode(), f"/kalender/{self.kalender_schluessel}.ics".encode())
+
     def do_GET(self):
+        if self._ist_kalender():
+            try:
+                self._senden(200, "text/calendar; charset=utf-8", kalender.ics(zustand.laden()))
+            except Exception:
+                log.exception("Kalender fehlgeschlagen")
+                self._senden(500, "text/plain; charset=utf-8", b"intern")   # Handy behält den alten Stand
+            return
         pfad = self._innerer_pfad()
         if pfad is None:
             self._senden(404, "text/plain; charset=utf-8", "nicht gefunden".encode())
@@ -908,6 +924,7 @@ def serve() -> None:
     env = config.env()
     port = config.einstellungen()["web"]["port"]
     Handler.schluessel = env.dashboard_schluessel
+    Handler.kalender_schluessel = env.kalender_schluessel
     if not env.dashboard_schluessel and env.web_host not in ("127.0.0.1", "localhost"):
         log.warning("DASHBOARD_SCHLUESSEL fehlt, Dashboard ist ungeschützt erreichbar")
     log.info("Dashboard auf http://%s:%s/%s", env.web_host, port,
