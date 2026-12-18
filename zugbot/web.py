@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import parse_qs
 
-from . import bewertung, config, kalender, ntfy, stundenplan, takt, texte, wuensche, zustand
+from . import bewertung, config, kalender, ntfy, statistik, stundenplan, takt, texte, wuensche, zustand
 from . import tafel as tafel_mod
 from .bewertung import Regeln
 from .modell import Verbindung, basis_id
@@ -259,7 +259,8 @@ def optionen(p: Optional[dict], d, richtung: str, regeln: Regeln, jetzt: datetim
         info = takt.info(stadt, o, regeln, _stadt_live(d, richtung, jetzt) if plan else None, jetzt)
         daten.update({"stadt": _stadt_waehlbar(info, o, d, jetzt) if plan else info, "schluessel": k,
                       "gewaehlt": k == g_key and not offen, "wird_gewaehlt": k == offen,
-                      "empfohlen": k == empfohlen, "fahrplan": k != g_key})
+                      "empfohlen": k == empfohlen, "fahrplan": k != g_key,
+                      "stapel": stapel(o, regeln), "ziel_kurz": texte.ziel_name(o)})
         ergebnis.append(daten)
     return ergebnis
 
@@ -711,6 +712,7 @@ def dashboard_daten(offen: frozenset = frozenset()) -> dict:
         "meldungen": [{"um": m["um"][11:16], "titel": m["titel"], "text": m["text"], "prio": m.get("prio", "")}
                       for m in reversed(ntfy.meldungen()) if m["um"][:10] == heute.isoformat()][:12],
         "tage": tage,
+        **_statistik_daten(heute),
         # Abends ist morgen interessanter als ein erledigtes Heute
         "start_tag": 0 if "leer" not in kopf or kopf.get("r") else 1,
         "anpassen": anpassen_daten(z, w, heute),
@@ -720,7 +722,32 @@ def dashboard_daten(offen: frozenset = frozenset()) -> dict:
     }
 
 
+def _statistik_daten(heute) -> dict:
+    """Seite "Statistik" und die Knöpfe "nicht gefahren". Nur Zusatz: ein Fehler
+    hier (z. B. Datei gesperrt) darf das Dashboard nicht leer lassen."""
+    try:
+        ab = (config.stundenplan_roh().get("semester") or {}).get("vorlesungen_ab")
+        return {"statistik": statistik.auswerten(heute, stundenplan._datum(ab) if ab else None),
+                "gefahren_heute": statistik.heute_gefahren(heute)}
+    except Exception:
+        log.exception("Statistik nicht lesbar")
+        return {"statistik": {"fehler": True}, "gefahren_heute": []}
+
+
 # ------------------------------------------------------------ Schreiben
+def gefahren(daten: dict, jetzt: Optional[datetime] = None) -> dict:
+    """"nicht gefahren" / "doch gefahren": nur für angekommene Fahrten von heute."""
+    heute = (jetzt or datetime.now(config.zeitzone())).date()
+    richtung, wert = daten.get("richtung"), daten.get("gefahren")
+    if richtung not in ("hin", "rueck") or not isinstance(wert, bool):
+        raise ValueError("Anfrage ungültig.")
+    if daten.get("datum") != heute.isoformat():
+        raise ValueError("Das geht nur am selben Tag.")
+    if not statistik.gefahren_setzen(heute, richtung, wert):
+        raise ValueError("Diese Fahrt ist noch nicht in der Statistik.")
+    return {"ok": True, "text": ""}
+
+
 def waehlen(daten: dict, jetzt: Optional[datetime] = None) -> dict:
     jetzt = jetzt or datetime.now(config.zeitzone())
     d = wuensche.datum_lesen(str(daten.get("datum", "")), jetzt.date())
@@ -795,7 +822,8 @@ def zug_nehmen(daten: dict, jetzt: Optional[datetime] = None) -> dict:
 
 
 POST_ROUTEN = {"/api/waehlen": waehlen, "/api/anpassen": anpassen, "/api/zug": zug_nehmen,
-               "/api/tafel": tafel_laden, "/api/trams": stadt_laden}
+               "/api/tafel": tafel_laden, "/api/trams": stadt_laden,
+               "/api/gefahren": gefahren}
 
 
 class Handler(BaseHTTPRequestHandler):

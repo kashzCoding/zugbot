@@ -43,6 +43,7 @@
     --k1: #ff6a2b; --k2: #e8591c; --k-tram: #121110; --auf-k-tram: #f1ede3;
     --kachel: #121110; --auf-kachel: #f1ede3; --kachel-tram: #f1ede3; --auf-kachel-tram: #121110;
     --punkt: #22c55e;
+    --warten: #5f5a52;          /* Statistik: Warten/Umstieg, neben Orange = im Zug */
     --radius: 18px;
     --flaeche: var(--karte);
     --schatten: rgba(18,17,16,.12);
@@ -56,34 +57,50 @@
       --deins-text: #ff8d5c; --deins-flaeche: #3a2016;
       --achtung-text: #ffd23f; --achtung-flaeche: #2b2509; --achtung-rand: #4a3f10;
       --gut: #6fd39a; --gut-flaeche: #15301f;
-      --tram: #f1ede3; --tram-flaeche: #25221e;
+      --tram: #f1ede3; --tram-flaeche: #25221e; --warten: #756d62;
       --k2: #d9531b; --k-tram: #f1ede3; --auf-k-tram: #121110; --kachel-tram: #121110; --auf-kachel-tram: #f1ede3;
       --schatten: rgba(0,0,0,.45); --stapel-schatten: 0 16px 34px rgba(0,0,0,.55);
     }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   body {
     font-family: "Figtree", system-ui, -apple-system, sans-serif;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
-    padding: max(16px, env(safe-area-inset-top)) 16px 32px;
+    height: 100dvh; display: flex; flex-direction: column;
+    padding: max(10px, env(safe-area-inset-top)) 0 max(6px, env(safe-area-inset-bottom));
   }
   button { font: inherit; color: inherit; }
   :focus-visible { outline: 3px solid var(--deins-text); outline-offset: 2px; }
   [hidden] { display: none !important; }
 
-  .seite { max-width: 440px; margin: 0 auto; display: grid; gap: 12px; }
-  .seite > * { min-width: 0; }
-  .kopf { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px 2px; }
+  /* Drei Seiten nebeneinander: Fahrplan, Jetzt, Statistik. Die Nachbarseite schaut
+     am Rand 12 px hervor (20 px Rand minus 8 px Lücke). */
+  .kopf, body > .stoerung { margin-left: 20px; margin-right: 20px; flex: none; }
+  .kopf { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px 8px; }
+  body > .stoerung { margin-bottom: 8px; }
+  .pager { flex: 1; min-height: 0; display: flex; gap: 8px; padding: 0 20px; scroll-padding: 0 20px;
+    overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .pager::-webkit-scrollbar, .blatt::-webkit-scrollbar { display: none; }
+  .blatt { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-align: center; scroll-snap-stop: always;
+    overflow: hidden; scrollbar-width: none; }
+  .blatt.rollt { overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
+  .inhalt { display: grid; gap: 12px; align-content: start; grid-template-columns: minmax(0, 1fr); padding-bottom: 4px; }
+  .punkte { flex: none; display: flex; justify-content: center; }
+  .punkte button { border: 0; background: none; padding: 8px 6px; cursor: pointer; }
+  .punkte button::before { content: ""; display: block; width: 7px; height: 7px; border-radius: 4px; background: var(--grau); opacity: .45; transition: width .2s; }
+  .punkte button[aria-current="true"]::before { width: 20px; background: var(--deins); opacity: 1; }
   .kopf h1 { font-size: 17px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 9px; }
   .kopf h1 img { width: 24px; height: 24px; border-radius: 6px; }
   .live { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--grau); font-weight: 500; }
+  .kopf h1, .live { white-space: nowrap; }
+  @media (max-width: 400px) { .kopf h1 { font-size: 15px; } .live { font-size: 12px; gap: 5px; } .kopf h1 img { display: none; } }
   .live .punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--punkt); }
   .live.nah .punkt { box-shadow: 0 0 0 0 rgba(34,197,94,.6); animation: puls 2s infinite; }
   @keyframes puls { 70% { box-shadow: 0 0 0 7px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
 
-  .karte { scroll-margin-top: 72px; }
   .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius); padding: 16px; }
   .karte h2 { font-size: 16px; font-weight: 700; margin: 0; }
   .klein { font-size: 13px; color: var(--grau); }
@@ -97,10 +114,12 @@
   .k-unter { font-size: 14px; color: var(--grau); padding: 0 4px; margin-top: -6px; }
   .k-unter b { color: var(--text); }
   .stapel { position: relative; }
-  .sk { position: absolute; left: 0; right: 0; top: 0; height: 220px; border: 0; border-radius: 24px; padding: 20px;
+  .sk { position: absolute; left: 0; right: 0; top: 0; height: var(--kh, 220px); border: 0; border-radius: 24px; padding: 20px;
     text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
     background: var(--k1); color: var(--auf-deins); box-shadow: var(--stapel-schatten);
     transition: transform .45s cubic-bezier(.2,.9,.25,1); }
+  .stapel.flach .sk { padding: 13px 18px; }
+  .stapel.flach .sk .ab { font-size: 34px; }
   .sk.zug2 { background: var(--k2); }
   .sk.tram { background: var(--k-tram); color: var(--auf-k-tram); }
   .sk .sk-oben, .sk .sk-unten { display: flex; justify-content: space-between; gap: 8px; }
@@ -123,11 +142,10 @@
   .k-leer .oben { font-size: 14px; font-weight: 600; color: var(--grau); }
   .k-leer .gross { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin: 4px 0; }
   .k-leer .zeile { font-size: 15px; color: var(--grau); }
-  .akzent[data-sprung] .k-leer { cursor: pointer; }
   .akzent .alt { padding: 12px 14px; border-radius: 16px; background: var(--achtung-flaeche); border: 1px solid var(--achtung-rand);
     display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 600; line-height: 1.3; }
   .akzent .alt .knopf { border-radius: 12px; min-height: 44px; white-space: nowrap; flex: none; }
-  .akzent .alt.wahl { display: grid; gap: 0; padding: 12px 14px 4px; }
+  .akzent .alt.wahl { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 0; gap: 0; padding: 12px 14px 4px; }
   .akzent .wahl-titel { font-size: 15px; font-weight: 700; padding-bottom: 6px; }
   .akzent .wahl-zeile { display: flex; align-items: center; justify-content: space-between; gap: 10px;
     padding: 8px 0; border-top: 1px solid var(--achtung-rand); min-height: 56px; }
@@ -137,24 +155,65 @@
   .tafel-zeile .knapp { color: var(--achtung-text); font-weight: 700; }
 
   /* Reiter Heute/Morgen */
-  .reiter { display: flex; background: var(--chip); border-radius: 18px; padding: 4px; gap: 4px; }
-  .reiter { position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 5; box-shadow: 0 4px 14px var(--schatten); }
-  .reiter button { flex: 1; border: 0; background: none; border-radius: 12px; min-height: 48px; padding: 6px 8px; font-size: 15px; font-weight: 700; color: var(--text); cursor: pointer; }
+  .reiter { display: flex; background: var(--chip); border-radius: 16px; padding: 4px; gap: 4px; }
+  .reiter button { flex: 1; border: 0; background: none; border-radius: 12px; min-height: 44px; padding: 4px 8px; font-size: 15px; line-height: 1.2; font-weight: 700; color: var(--text); cursor: pointer; }
   .reiter button[aria-selected="true"] { background: var(--deins); color: var(--auf-deins); }
   .reiter small { display: block; font-size: 12px; font-weight: 500; color: var(--grau); }
   .reiter button[aria-selected="true"] small { color: inherit; }
   .tage { display: grid; gap: 12px; }
   .tag { display: grid; gap: 12px; align-content: start; min-width: 0; }
-  .tag:not(.aktiv) { display: none; }
-  .tag-titel { display: none; font-size: 15px; font-weight: 700; padding: 4px 2px 0; }
+  /* Breiter Bildschirm: alle drei Seiten nebeneinander statt wischen */
   @media (min-width: 880px) {
-    .seite { max-width: 900px; }
-    .reiter { display: none; }
-    .tage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-    .tag:not(.aktiv) { display: grid; }
-    .tag-titel { display: block; }
-    .akzent { max-width: 440px; }      /* Stapel nicht auf 900 px auseinanderziehen */
+    .kopf, body > .stoerung, .pager { width: calc(100% - 40px); max-width: 1240px; margin-left: auto; margin-right: auto; }
+    .pager { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding: 0; overflow: hidden; }
+    .punkte { display: none; }
   }
+
+  /* Jetzt: kompakte Zeilen unter dem Umschalter */
+  .kompakt { background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; padding: 0 14px; }
+  .kompakt:empty, .optionen:empty { display: none; }
+  .kz { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 14px; }
+  .kz + .kz { border-top: 1px solid var(--linie); }
+  .kz > button { border: 0; background: none; padding: 0; min-height: 44px; cursor: pointer; text-align: left; }
+  .kz .haupt { flex: 1; min-width: 0; font-weight: 600; }
+  .kz .haupt .klein { font-weight: 500; }
+  .kz .weg { color: var(--grau); text-decoration: line-through; }
+  .kz .neben { color: var(--grau); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+  .kz .pf { width: 8px; height: 8px; border-right: 2px solid var(--grau); border-top: 2px solid var(--grau); transform: rotate(45deg); flex: none; }
+  .optionen .chips { margin-top: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); }
+  .optionen .wahl { margin-top: 8px; }
+  .optionen .wahl .knopf { flex: 1; min-height: 44px; }
+
+  /* Meldungen: Fenster über der Seite */
+  .fenster { border: 1px solid var(--linie); border-radius: 22px; background: var(--karte); color: var(--text); padding: 16px;
+    width: calc(100% - 24px); max-width: 440px; max-height: 75dvh; margin: auto auto max(12px, env(safe-area-inset-bottom)); }
+  .fenster[open] { display: flex; flex-direction: column; }
+  .fenster::backdrop { background: rgba(0,0,0,.45); }
+  .fenster h2 { font-size: 16px; margin: 0; }
+  .fenster .meldungen { overflow-y: auto; overscroll-behavior: contain; }
+
+  /* Statistik */
+  .s-gross { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+  .s-gross b { font-size: 38px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .werte { display: flex; gap: 10px; margin-top: 10px; }
+  .werte > div { flex: 1; min-width: 0; }
+  .werte b { display: block; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+  .werte span { display: block; font-size: 12px; color: var(--grau); line-height: 1.3; }
+  .balken { display: flex; gap: 6px; margin-top: 14px; height: clamp(96px, 20dvh, 170px); }
+  .balken button, .balken div.leer { flex: 1; min-width: 0; border: 0; background: none; padding: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-end; gap: 4px; font-size: 12px; color: var(--grau); }
+  .balken button { cursor: pointer; }
+  .balken .saeule { width: 24px; flex: none; display: flex; flex-direction: column; gap: 2px; }
+  .balken .saeule i { display: block; }
+  .balken .saeule i:first-child { border-radius: 4px 4px 0 0; }
+  .balken .w, .s-legende .w::before { background: var(--warten); }
+  .balken .z, .s-legende .z::before { background: var(--deins); }
+  .balken .wert { font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--text); }
+  .balken .name { border-top: 1px solid var(--linie); width: 100%; text-align: center; padding-top: 4px; font-weight: 600; }
+  .balken .heute .name, .balken [aria-pressed="true"] .name { color: var(--text); font-weight: 800; }
+  .s-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; color: var(--grau); }
+  .s-legende .z::before, .s-legende .w::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .s-legende b { color: var(--text); }
 
   /* Tageskarte */
   .info { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 7px; font-size: 14px; }
@@ -213,7 +272,7 @@
   .zchip[aria-pressed="true"] span { color: var(--auf-deins); }
   .zchip.ueberwacht::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--punkt); }
 
-  .auswahl { margin-top: 14px; touch-action: pan-y; }
+  .auswahl { margin-top: 10px; }
   .gross-zeit { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   .gross-zeit .pfeil { color: var(--grau); font-weight: 500; font-size: 20px; }
   .marken { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
@@ -229,8 +288,6 @@
   .knopf.primaer { background: var(--deins); color: var(--auf-deins); }
   .knopf.zweit { background: var(--chip); color: var(--text); }
   .knopf:disabled { opacity: .6; cursor: default; }
-  .wisch-hinweis { font-size: 12px; color: var(--grau); }
-  @media (hover: hover) { .wisch-hinweis { display: none; } }
 
   /* Balken in der Karte */
   .mini-balken { display: flex; gap: 3px; height: 6px; margin-top: 12px; }
@@ -291,6 +348,7 @@
     background-position: calc(100% - 18px) 20px, calc(100% - 13px) 20px; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 32px; }
   /* Safari: Zeitfeld-Inhalt sonst zentriert und mit eigener Mindestbreite */
   .formular input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+  .formular input[type="time"], .wz-zeit input { display: flex; align-items: center; }    /* iOS: Uhrzeit sonst oben im Feld */
   .formular input[type="time"]::-webkit-datetime-edit { padding: 0; }
   .zwei { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
   .schnell { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -324,7 +382,7 @@
   .wz-wahl button[aria-pressed="true"] { border-color: var(--deins); outline: 2px solid var(--deins); }
   .wz .schnell { margin-top: 8px; }
   .wz-zeit { margin-top: 12px; }
-  .wz-zeit input { display: block; width: 100%; font: inherit; font-size: 20px; font-weight: 700; color: var(--text); background: var(--chip);
+  .wz-zeit input { width: 100%; font: inherit; font-size: 20px; font-weight: 700; color: var(--text); background: var(--chip);
     border: 1px solid var(--linie); border-radius: 10px; padding: 0 12px; height: 50px; -webkit-appearance: none; appearance: none; }
   .wz-zeit input::-webkit-date-and-time-value { text-align: left; }
   .wz-weg { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--flaeche); font-size: 14px; }
@@ -347,36 +405,46 @@
 </style>
 </head>
 <body>
-<main class="seite">
-  <header class="kopf">
-    <h1><img src="logo.svg" alt=""><span id="datum">Zug-Bot</span></h1>
-    <div class="live" id="live"><span class="punkt" aria-hidden="true"></span><span id="modus">lädt</span></div>
-  </header>
-  <div class="stoerung" id="stoerung" role="status" hidden></div>
-  <div class="ziehen" id="ziehen" aria-hidden="true"></div>
-  <section class="akzent" id="akzent" aria-live="polite"></section>
-  <div class="reiter" role="tablist" id="reiter"></div>
-  <!-- Zeiten anpassen: erscheint direkt unter den Tagen-Reitern, wenn man "ändern" tippt -->
-  <section class="karte" id="anpassen" hidden>
-    <div class="zeile-kopf"><h2>Zeiten anpassen</h2><button class="link" id="a-schliessen" type="button">Schließen</button></div>
-    <div id="a-wz"></div>
-  </section>
-  <div class="tage" id="tage"></div>
-  <section class="karte" id="meldungen" hidden>
-    <details>
-      <summary><h2>Meldungen heute <span class="klein" id="m-anzahl"></span></h2></summary>
-      <ul class="meldungen" id="m-liste"></ul>
-    </details>
-  </section>
-  <div class="fuss"><button class="link" type="button" data-aendern="">Zeiten für andere Tage anpassen</button></div>
-  <div class="fuss" id="kalender" hidden><a class="link">Fahrten im Kalender abonnieren</a></div>
-  <footer class="fuss">
-    <span id="stand"></span><br>
-    Fahrplandaten: <a href="https://transitous.org/sources/">Transitous und Quellen</a>,
-    © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende.
-    Gleise: DB Timetables API.
-  </footer>
+<header class="kopf">
+  <h1><img src="logo.svg" alt=""><span id="datum">Zug-Bot</span></h1>
+  <div class="live" id="live"><span class="punkt" aria-hidden="true"></span><span id="modus">lädt</span></div>
+</header>
+<div class="stoerung" id="stoerung" role="status" hidden></div>
+<div class="ziehen" id="ziehen" aria-hidden="true"></div>
+<main class="pager" id="pager">
+  <section class="blatt rollt" id="s-plan" aria-label="Fahrplan"><div class="inhalt">
+    <!-- Zeiten anpassen: erscheint ganz oben, wenn man "ändern" tippt -->
+    <section class="karte" id="anpassen" hidden>
+      <div class="zeile-kopf"><h2>Zeiten anpassen</h2><button class="link" id="a-schliessen" type="button">Schließen</button></div>
+      <div id="a-wz"></div>
+    </section>
+    <div class="tage" id="tage"></div>
+    <div class="fuss"><button class="link" type="button" data-aendern="">Zeiten für andere Tage anpassen</button></div>
+    <div class="fuss" id="kalender" hidden><a class="link">Fahrten im Kalender abonnieren</a></div>
+    <footer class="fuss">
+      <span id="stand"></span><br>
+      Fahrplandaten: <a href="https://transitous.org/sources/">Transitous und Quellen</a>,
+      © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende.
+      Gleise: DB Timetables API.
+    </footer>
+  </div></section>
+  <section class="blatt" id="s-jetzt" aria-label="Jetzt"><div class="inhalt" id="jetzt">
+    <div class="akzent" id="akzent" aria-live="polite"></div>
+    <div class="optionen" id="optionen"></div>
+    <div class="reiter" role="group" aria-label="Tag" id="reiter"></div>
+    <div class="kompakt" id="kompakt"></div>
+  </div></section>
+  <section class="blatt" id="s-statistik" aria-label="Statistik"><div class="inhalt" id="statistik"></div></section>
 </main>
+<nav class="punkte" id="punkte" aria-label="Seiten">
+  <button type="button" data-seite="0" aria-label="Fahrplan"></button>
+  <button type="button" data-seite="1" aria-label="Jetzt" aria-current="true"></button>
+  <button type="button" data-seite="2" aria-label="Statistik"></button>
+</nav>
+<dialog class="fenster" id="meldungen" aria-labelledby="m-titel">
+  <div class="zeile-kopf"><h2 id="m-titel">Meldungen heute</h2><button class="link" id="m-zu" type="button">Schließen</button></div>
+  <ul class="meldungen" id="m-liste"></ul>
+</dialog>
 <script>
 "use strict";
 const ICON = {     // Strich 2, Farbe über currentColor (grau)
@@ -396,7 +464,33 @@ function setzen(el, html) {      // nur neu zeichnen, wenn sich etwas geändert 
   el.dataset.html = html; el.innerHTML = html; return true;
 }
 
-/* ---------- Kopfkarte ---------- */
+/* ---------- Seiten ----------
+   0 Fahrplan, 1 Jetzt, 2 Statistik. Beim Öffnen immer "Jetzt", ohne Animation. */
+const pager = document.getElementById("pager"), blaetter = [...pager.children];
+let seite = 1;
+const ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function zurSeite(i, sanft = true) {
+  const b = blaetter[i], links = b.offsetLeft - (pager.clientWidth - b.offsetWidth) / 2;
+  pager.scrollTo({left: links, behavior: sanft && !ruhig() ? "smooth" : "instant"});
+  seiteMerken(i);
+}
+function seiteMerken(i) {
+  seite = i;
+  document.querySelectorAll("#punkte button").forEach((p, j) => j === i ? p.setAttribute("aria-current", "true") : p.removeAttribute("aria-current"));
+}
+zurSeite(1, false);
+pager.addEventListener("scroll", () => {
+  const mitte = pager.scrollLeft + pager.clientWidth / 2;
+  const i = blaetter.findIndex(b => mitte < b.offsetLeft + b.offsetWidth + 4);
+  if (i >= 0 && i !== seite) seiteMerken(i);
+}, {passive: true});
+let breite = innerWidth;
+addEventListener("resize", () => {       // gedreht oder Adressleiste ein-/ausgeblendet
+  if (innerWidth !== breite) { breite = innerWidth; zurSeite(seite, false); }
+  passen();
+});
+
+/* ---------- Jetzt: Kopf und Kartenstapel ---------- */
 /* Welche Stapelkarte vorn liegt: nur hier gemerkt, damit das Neuzeichnen
    alle 20 s sie nicht zurückspringen lässt. Gilt für genau diese Fahrt. */
 let stapelVorn = {fahrt: "", i: 0};
@@ -408,16 +502,112 @@ function stapelKarten(k) {
 }
 const stapelSchluessel = (k, karten) => `${k.datum}:${k.r}:${karten.map(x => x.linie + x.ab).join(",")}`;
 function stapelRang(i, n, vorn) { return (i - vorn + n) % n; }
-function stapelLage(rang) { return `transform:translateY(${rang * 46}px) scale(${1 - rang * 0.05});z-index:${10 - rang}`; }
-
-function akzent(d) {
-  const k = d.kopf, el = document.getElementById("akzent");
-  if (k.leer) {
-    setzen(el, `<div class="k-leer"><div class="oben">Heute</div><div class="gross">${esc(k.leer)}</div>`
-      + (k.zeile ? `<div class="zeile">${esc(k.zeile)}</div>` : "") + `</div>`);
-    if (k.r) el.dataset.sprung = `${k.datum}:${k.r}`; else delete el.dataset.sprung;
-    return;
+let stufe = 46;       // so weit schaut jede hintere Karte hervor
+function stapelLage(rang) { return `transform:translateY(${rang * stufe}px) scale(${1 - rang * 0.05});z-index:${10 - rang}`; }
+/* "Jetzt" scrollt nicht: Der Stapel nimmt, was neben allem anderen übrig bleibt. */
+function passen() {
+  const blatt = document.getElementById("s-jetzt"), st = blatt.querySelector(".stapel");
+  blatt.classList.remove("rollt");
+  if (st) {
+    const karten = [...st.children], n = karten.length;
+    st.style.height = "0px";
+    const platz = blatt.clientHeight - document.getElementById("jetzt").offsetHeight;
+    stufe = n > 1 ? Math.max(30, Math.min(46, (platz - 170) / (n - 1))) : 46;
+    const h = Math.max(146, Math.min(240, platz - (n - 1) * stufe));
+    st.style.height = `${h + (n - 1) * stufe}px`;
+    st.style.setProperty("--kh", `${h}px`);
+    st.classList.toggle("flach", h < 180);
+    karten.forEach((b, j) => { b.style.cssText = stapelLage(stapelRang(j, n, stapelVorn.i)); });
   }
+  // Letzte Sicherung (sehr kleiner Bildschirm, Ausfall mit vielen Zügen): lieber scrollen als abschneiden
+  if (document.getElementById("jetzt").offsetHeight > blatt.clientHeight + 1) blatt.classList.add("rollt");
+}
+
+/* Welche Fahrt auf "Jetzt" steht: die nächste oder laufende, oder die, die du
+   unten in den Zeilen antippst. Die Wahl gilt, bis sich die nächste Fahrt ändert. */
+const mitteWahl = {};
+function mitteRichtung(d, t) {
+  const w = mitteWahl[t.datum], heute = t === d.tage[0];
+  if (w && w.basis === (d.kopf.r || "") && t.fahrten.some(f => f.richtung === w.r)) return w.r;
+  if (heute) return d.kopf.r || "";
+  return t.fahrten.length ? t.fahrten[0].richtung : "";
+}
+function mitteSetzen(datum, r) {
+  mitteWahl[datum] = {r, basis: daten.kopf.r || ""};
+  const t = daten.tage.find(x => x.datum === datum), f = t && t.fahrten.find(x => x.richtung === r);
+  if (f && f.zu && !f.rueck_offen) ladeFahrt(`${datum}:${r}`);
+  neuZeichnen();
+}
+function ladeFahrt(key) {        // Nebenfahrt ausführlich mitladen
+  offen.add(key);
+  try { sessionStorage.setItem("zugbot-offen", JSON.stringify([...offen])); } catch (e) {}
+  planen(0);
+}
+const leerKarte = (oben, gross, zeile) => `<div class="k-leer"><div class="oben">${esc(oben)}</div><div class="gross">${esc(gross)}</div>${
+  zeile ? `<div class="zeile">${esc(zeile)}</div>` : ""}</div>`;
+
+function jetztSeite(d) {
+  const t = d.tage[tagIndex], r = mitteRichtung(d, t), f = t.fahrten.find(x => x.richtung === r);
+  const el = document.getElementById("akzent"), wahl = document.getElementById("optionen");
+  // Gerade eine Zeit eintippen: nicht unter den Fingern neu zeichnen
+  if (!(document.activeElement && document.activeElement.matches("#akzent input"))) {
+    let chips = "", html;
+    if (t.frei) html = leerKarte(t.name, "frei", t.grund);
+    else if (t.fehlt) html = leerKarte(t.name, "Noch kein Plan", t.fehlt);
+    else if (!f) html = leerKarte(t.name, d.kopf.leer || "Keine Fahrt", d.kopf.zeile);
+    else if (f.rueck_offen) html = rueckOffenKarte(f, t.datum);
+    else if (f.zu) html = leerKarte(f.titel, "lädt …", "");
+    else if (!f.optionen.length) html = leerKarte(f.titel, "Keine Verbindung", f.fehlt);
+    else {
+      const o = gezeigt(f, t.datum), plan = o.gewaehlt && d.kopf.r === r && t === d.tage[0];
+      // Deine Fahrt mit Ausweichzügen kommt aus kopf, jede andere aus der gezeigten Option
+      const k = plan ? d.kopf : {...o, datum: t.datum, r, alternativen: []};
+      html = kopfHtml(k);
+      if (!(k.alternativen || []).some(a => a.art === "wahl")) chips = chipsHtml(f, o, t.datum);
+    }
+    setzen(el, html);
+    setzen(wahl, chips);
+  }
+  setzen(document.getElementById("kompakt"), kompaktHtml(d, t, r));
+  passen();
+}
+
+/* Optionen als Chips. Antippen zeigt die Verbindung, erst "Diese nehmen" ändert den Plan. */
+function chipsHtml(f, o, datum) {
+  const key = `${datum}:${f.richtung}`;
+  const chips = f.optionen.length < 2 ? "" : `<div class="chips" role="group" aria-label="${esc(f.titel)}: Optionen">${f.optionen.map(x =>
+    `<button type="button" class="zchip ${x.gewaehlt || x.wird_gewaehlt ? "ueberwacht" : ""}" aria-pressed="${x === o}"
+      data-zeigen="${esc(x.schluessel)}" data-key="${esc(key)}" aria-label="${esc(x.ab)} bis ${esc(x.an)}${x.lage ? ", " + esc(x.lage) : ""}${x.gewaehlt ? ", überwacht" : ""}">
+      <b>${esc(x.ab)}</b><span class="${esc(x.lage_art)}">${esc(x.lage && x.lage !== "pünktlich" ? x.lage : "an " + x.an)}</span></button>`).join("")}</div>`;
+  return chips + nehmenHtml(f, o, datum);
+}
+function nehmenHtml(f, o, datum) {
+  if (o.wird_gewaehlt) return `<div class="wahl"><span class="chip ueberwacht">Wird übernommen …</span></div>`;
+  return o.gewaehlt || o.vorbei ? "" : `<div class="wahl"><button class="knopf primaer" type="button" data-waehlen="${esc(o.schluessel)}"
+    data-datum="${esc(datum)}" data-richtung="${esc(f.richtung)}">Diese nehmen</button></div>`;
+}
+
+/* Zeilen unter dem Umschalter: die andere Fahrt des Tages, "nicht gefahren", Meldungen */
+function kurz(f, datum) {
+  if (f.kurz) return f.kurz;
+  const o = f.optionen.length ? gezeigt(f, datum) : null;
+  return o ? {ab: o.ab, an: o.an, vorbei: o.vorbei, lage: o.lage, lage_art: o.lage_art} : {text: "keine Verbindung"};
+}
+function kompaktHtml(d, t, r) {
+  const zeilen = t.fahrten.filter(f => f.richtung !== r).map(f => {
+    const k = kurz(f, t.datum), s = t === d.tage[0] && (d.gefahren_heute || []).find(x => x.richtung === f.richtung);
+    const key = `${esc(t.datum)}:${esc(f.richtung)}`;
+    if (k.vorbei) return `<div class="kz"><button type="button" class="haupt" data-fahrt="${key}"><span class="${s && !s.gefahren ? "weg" : ""}">${esc(f.titel)} angekommen ${esc(k.an)}</span></button>
+      ${s ? `<button type="button" class="neben" data-gefahren="${s.gefahren ? "nein" : "ja"}" data-datum="${esc(t.datum)}" data-richtung="${esc(f.richtung)}">${s.gefahren ? "nicht gefahren" : "doch gefahren"}</button>` : ""}</div>`;
+    return `<div class="kz"><button type="button" class="haupt" data-mitte="${key}">${esc(f.titel)} ${k.text ? `<span class="klein">${esc(k.text)}</span>` : `${esc(k.ab)} → ${esc(k.an)}`}${
+      k.lage ? ` <span class="lage ${esc(k.lage_art)}">${esc(k.lage)}</span>` : ""}</button><span class="pf" aria-hidden="true"></span></div>`;
+  });
+  const n = (d.meldungen || []).length;
+  if (n) zeilen.push(`<div class="kz"><button type="button" class="haupt" data-meldungen aria-haspopup="dialog">Meldungen heute · ${n}</button><span class="pf" aria-hidden="true"></span></div>`);
+  return zeilen.join("");
+}
+
+function kopfHtml(k) {
   // Minuten zählt die Seite selbst (akzent läuft alle 20 s), nicht erst beim nächsten Abruf
   const min = iso => Math.round((new Date(iso) - Date.now()) / 60000);
   const dauer = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
@@ -451,13 +641,11 @@ function akzent(d) {
         ${x.kachel ? `<span class="kachel"><small>${esc(x.kachel_titel)}</small><b>${esc(x.kachel)}</b></span>` : ""}</span>
     </button>`;
   }).join("");
-  setzen(el, `<div class="k-kopf"><span class="gross">${esc(gross)}</span><span class="ziel">${esc(ziel)}</span></div>
+  return `<div class="k-kopf"><span class="gross">${esc(gross)}</span><span class="ziel">${esc(ziel)}</span></div>
     ${unter}
     ${k.hinweis ? `<div class="k-unter">${esc(k.hinweis)}</div>` : ""}
-    ${n ? `<div class="stapel" style="height:${220 + (n - 1) * 46}px">${stapel}</div>` : ""}
-    ${altHtml(k)}`);
-  el.dataset.sprung = k.r ? `${k.datum}:${k.r}` : "";
-  if (!k.r) delete el.dataset.sprung;
+    ${n ? `<div class="stapel" >${stapel}</div>` : ""}
+    ${altHtml(k)}`;
 }
 /* Ausweichzüge unter dem Stapel. Bei Ausfall eine Box mit Frage und mehreren
    Möglichkeiten; der Zug, der gerade im Plan steht, ist markiert. */
@@ -477,7 +665,11 @@ function altHtml(k) {
    Nur transform ändern (nicht neu zeichnen), damit die Karte sichtbar nach vorn gleitet. */
 function stapelTipp(i) {
   const karten = [...document.querySelectorAll("#akzent [data-stapel]")], n = karten.length;
-  if (stapelRang(i, n, stapelVorn.i) === 0) { zurFahrt(`${daten.kopf.datum}:${daten.kopf.r}`); return; }
+  if (stapelRang(i, n, stapelVorn.i) === 0) {
+    const t = daten.tage[tagIndex];
+    zurFahrt(`${t.datum}:${mitteRichtung(daten, t)}`);
+    return;
+  }
   stapelVorn.i = i;
   karten.forEach((b, j) => { b.style.cssText = stapelLage(stapelRang(j, n, i)); });
 }
@@ -545,7 +737,7 @@ function gezeigt(f, datum) {
 
 function zugeklappt(f, datum) {
   const k = f.kurz;
-  return `<section class="karte ${k.vorbei ? "erledigt" : ""}" id="fahrt-${esc(datum)}-${esc(f.richtung)}"><button type="button" class="zu" data-auf="${esc(datum)}:${esc(f.richtung)}" aria-expanded="false">
+  return `<section class="karte ${k.vorbei ? "erledigt" : ""}" id="fahrt-${esc(datum)}-${esc(f.richtung)}"><button type="button" class="zu" data-${f.rueck_offen ? "mitte" : "auf"}="${esc(datum)}:${esc(f.richtung)}" aria-expanded="false">
     <span><span class="titel-zu">${esc(f.titel)}</span><span class="zeit-kurz">${k.text ? esc(k.text) : k.vorbei ? `angekommen ${esc(k.an)}` : `${esc(k.ab)} → ${esc(k.an)}`}</span>
       ${k.lage && !k.vorbei ? ` <span class="lage ${esc(k.lage_art)}">${esc(k.lage)}</span>` : ""}</span>
     <span class="mehr">${f.rueck_offen ? "Eintragen" : "Details"}</span></button></section>`;
@@ -597,53 +789,39 @@ function rueckOffenKarte(f, datum) {
         `<button type="button" data-rzeit="${esc(v.zeit)}" data-datum="${esc(datum)}" aria-pressed="${v.zeit === wert}">${esc(v.text)}</button>`).join("")}</div>` : ""}
       <div class="knoepfe"><button class="knopf primaer" type="button" data-rberechnen="${esc(datum)}">Berechnen</button></div>
     </div>`;
-  const zuKnopf = f.aufklappbar ? `<button type="button" class="link" data-zu="${esc(datum)}:rueck">Einklappen</button>` : "";
-  return `<section class="karte" id="fahrt-${esc(datum)}-rueck"><div class="zeile-kopf"><h2>Rückfahrt</h2>${zuKnopf}</div>${inhalt}</section>`;
+  return `<section class="karte"><h2>Rückfahrt</h2>${inhalt}</section>`;
 }
 function rueckZeitZeile(f, datum) {
   return f.rueck_zeit ? `<div class="klein rzeile">${esc(f.rueck_zeit)} ·
     <button class="link" type="button" data-rloeschen="${esc(datum)}">Zeit löschen</button></div>` : "";
 }
 
-let rueckZu = new Set();  // offene Rückfahrten, die du eingeklappt hast, obwohl sie die Hauptfahrt sind
-try { rueckZu = new Set(JSON.parse(sessionStorage.getItem("zugbot-rueckzu") || "[]")); } catch (e) {}
-function rueckZuMerken() { try { sessionStorage.setItem("zugbot-rueckzu", JSON.stringify([...rueckZu])); } catch (e) {} }
-
 function fahrtKarte(f, datum) {
-  if (f.zu || (f.rueck_offen && rueckZu.has(`${datum}:rueck`))) return zugeklappt(f, datum);
-  if (f.rueck_offen) return rueckOffenKarte(f, datum);
+  if (f.zu || f.rueck_offen) return zugeklappt(f, datum);      // Zeit eintragen: auf "Jetzt"
   if (!f.optionen.length) return `<section class="karte"><h2>${esc(f.titel)}</h2>${rueckZeitZeile(f, datum)}<div class="stoerung" style="margin-top:10px">${esc(f.fehlt)}</div></section>`;
   const o = gezeigt(f, datum), key = `${datum}:${f.richtung}`;
-  const chips = f.optionen.length > 1 ? `<div class="chips" role="group" aria-label="Optionen">${f.optionen.map(x =>
-    `<button type="button" class="zchip ${x.gewaehlt || x.wird_gewaehlt ? "ueberwacht" : ""}" aria-pressed="${x === o}"
-      data-zeigen="${esc(x.schluessel)}" data-key="${esc(key)}" aria-label="${esc(x.ab)} bis ${esc(x.an)}${x.gewaehlt ? ", überwacht" : ""}">
-      <b>${esc(x.ab)}</b><span class="${esc(x.lage_art)}">${esc(x.lage && x.lage !== "pünktlich" ? x.lage : "an " + x.an)}</span></button>`).join("")}</div>` : "";
   const marken = [o.gewaehlt ? `<span class="chip ueberwacht">Wird überwacht</span>` : "",
                   o.wird_gewaehlt ? `<span class="chip ueberwacht">Wird übernommen …</span>` : "",
                   o.empfohlen && !o.gewaehlt && !o.wird_gewaehlt ? `<span class="chip empfohlen">Empfohlen</span>` : "",
                   o.lage && o.lage_art !== "ok" ? `<span class="chip warn">${esc(o.lage)}</span>` : "",
                   o.hinweis ? `<span class="chip warn">${esc(o.hinweis)}</span>` : ""].join("");
   const mini = o.segmente.map((s, i) => `<span class="${s.verspaetet ? "spaet" : o.abschnitte[i].steig ? "tram" : ""}" style="flex:${s.anteil}"></span>`).join("");
-  const wahl = o.gewaehlt || o.wird_gewaehlt || o.vorbei ? "" :
-    `<div class="wahl"><button class="knopf primaer" type="button" data-waehlen="${esc(o.schluessel)}" data-datum="${esc(datum)}"
-      data-richtung="${esc(f.richtung)}">Diese nehmen</button></div>`;
-  const zuKnopf = f.aufklappbar ? `<button type="button" class="link" data-zu="${esc(key)}">Einklappen</button>` :
-    (f.optionen.length > 1 ? `<span class="klein">${f.optionen.length} Optionen</span>` : "");
+  const zuKnopf = f.aufklappbar ? `<button type="button" class="link" data-zu="${esc(key)}">Einklappen</button>` : "";
   return `<section class="karte" id="fahrt-${esc(datum)}-${esc(f.richtung)}"><div class="zeile-kopf"><h2>${esc(f.titel)}</h2>${zuKnopf}</div>
-    ${rueckZeitZeile(f, datum)}${chips}
+    ${rueckZeitZeile(f, datum)}
     <div class="auswahl" data-key="${esc(key)}">
-      ${chips ? "" : `<div class="gross-zeit">${esc(o.ab)}<span class="pfeil">→</span>${esc(o.an)}</div>`}
-      <div class="klein">${chips ? `an ${esc(o.an)} · ` : ""}${esc(o.meta)}${f.optionen.length > 1 ? ` <span class="wisch-hinweis">· wischen für andere</span>` : ""}</div>
+      <div class="gross-zeit">${esc(o.ab)}<span class="pfeil">→</span>${esc(o.an)}</div>
+      <div class="klein">${esc(o.meta)}</div>
       ${marken ? `<div class="marken">${marken}</div>` : ""}
       ${o.abschnitte.every(a => a.status_art === "plan") ? `<div class="klein">Zeiten laut Fahrplan, Echtzeit ab 90 min vor der Abfahrt</div>` : ""}
       <div class="mini-balken" aria-hidden="true">${mini}</div>
       ${strahl(o, datum, f.richtung)}
-      ${wahl}
+      ${nehmenHtml(f, o, datum)}
     </div>${tafelHtml(f.tafel, datum, f.richtung) || (f.tafel_ladbar ?
       `<div class="tafel"><button type="button" class="link" data-tafel="${esc(key)}">Andere Züge anzeigen</button></div>` : "")}</section>`;
 }
 
-function tagHtml(t, i) {
+function tagHtml(t) {
   let info;
   if (t.frei) {
     info = `<section class="karte"><div class="zeile-kopf"><h2>${esc(t.titel)}</h2></div>
@@ -662,18 +840,52 @@ function tagHtml(t, i) {
         ${(t.warnungen || []).map(w => `<li>${ICON.warn}<span>${esc(w)}</span></li>`).join("")}
       </ul></section>`;
   }
-  return `<div class="tag ${i === tagIndex ? "aktiv" : ""}" role="tabpanel" id="tag-${i}" aria-labelledby="reiter-${i}">
-    <div class="tag-titel">${esc(t.name)}</div>${info}${
-      // erledigte, eingeklappte Fahrten nach unten: oben steht, was noch kommt
-      [...t.fahrten].sort((a, b) => !!(a.zu && a.kurz.vorbei) - !!(b.zu && b.kurz.vorbei)).map(f => fahrtKarte(f, t.datum)).join("")}</div>`;
+  // oben die Fahrt, die auch auf "Jetzt" steht, erledigte nach unten
+  const r = mitteRichtung(daten, t), rang = f => f.richtung === r ? 0 : kurz(f, t.datum).vorbei ? 2 : 1;
+  return `<div class="tag">${[...t.fahrten].sort((a, b) => rang(a) - rang(b)).map(f => fahrtKarte(f, t.datum)).join("")}${info}</div>`;
 }
 
 function tage(d) {
-  if (tagIndex === null) tagIndex = d.start_tag;
+  if (tagIndex === null || !d.tage[tagIndex]) tagIndex = d.start_tag;
   setzen(document.getElementById("reiter"), d.tage.map((t, i) =>
-    `<button type="button" role="tab" id="reiter-${i}" aria-controls="tag-${i}" aria-selected="${i === tagIndex}" data-reiter="${i}">
+    `<button type="button" id="reiter-${i}" aria-selected="${i === tagIndex}" aria-pressed="${i === tagIndex}" data-reiter="${i}">
       ${esc(t.name)}<small>${esc(t.titel.split(",")[0])}</small></button>`).join(""));
-  setzen(document.getElementById("tage"), d.tage.map(tagHtml).join(""));
+  setzen(document.getElementById("tage"), tagHtml(d.tage[tagIndex]));
+  jetztSeite(d);
+}
+
+/* ---------- Statistik ---------- */
+let statTag = -1;       // angetippter Balken
+const hmin = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+function statistikSeite(d) {
+  const s = d.statistik || {leer: true}, el = document.getElementById("statistik");
+  if (s.fehler) setzen(el, leerKarte("Statistik", "Gerade nicht lesbar", "Ich versuche es beim nächsten Laden wieder."));
+  else if (s.leer) setzen(el, `<section class="karte"><h2>Statistik</h2><div class="klein" style="margin-top:8px;font-size:15px;line-height:1.45">Ab der ersten Fahrt siehst du hier deine Woche.</div></section>`);
+  else {
+    const w = s.woche, wert = (zahl, text) => zahl === "" ? "" : `<div><b>${esc(zahl)}</b><span>${esc(text)}</span></div>`;
+    const semester = `im Semester${s.seit ? ` (seit ${s.seit})` : ""}`;
+    let zeit = `<div class="klein" style="margin-top:6px">Diese Woche noch keine Fahrt</div>`;
+    if (w) {
+      const hoch = Math.max(...w.tage.map(t => t.zug + t.warten)), st = w.tage[statTag];
+      const anteil = m => `height:calc((clamp(96px, 20dvh, 170px) - 44px) * ${(m / hoch).toFixed(3)})`;
+      const balken = w.tage.map((t, i) => !t.text ? `<div class="leer ${t.heute ? "heute" : ""}"><span class="name">${esc(t.name)}</span></div>` :
+        `<button type="button" class="${t.heute ? "heute" : ""}" data-balken="${i}" aria-pressed="${i === statTag}"
+          aria-label="${esc(`${t.name}: ${t.text}, im Zug ${hmin(t.zug)}, Warten und Umstieg ${hmin(t.warten)}`)}"><span class="wert">${esc(t.text)}</span>
+          <span class="saeule">${t.warten ? `<i class="w" style="${anteil(t.warten)}"></i>` : ""}<i class="z" style="${anteil(t.zug)}"></i></span><span class="name">${esc(t.name)}</span></button>`).join("");
+      zeit = `<div class="s-gross"><b>${esc(w.gesamt)}</b><span class="klein">diese Woche</span></div>`;
+      zeit += `<div class="werte">${wert(s.heute, "heute")}${wert(s.semester, semester)}</div>
+        <div class="balken" role="group" aria-label="Zeit je Wochentag">${balken}</div>
+        <div class="s-legende" aria-live="polite">${st && st.text ? `<b>${esc(st.name)}</b>` : ""}<span class="z">im Zug <b>${esc(st && st.text ? hmin(st.zug) : w.zug)}</b></span><span class="w">Warten/Umstieg <b>${esc(st && st.text ? hmin(st.warten) : w.warten)}</b></span></div>`;
+    } else zeit += `<div class="werte">${wert(s.semester, semester)}</div>`;
+    const serie = s.serie ? wert(`${s.serie} ${s.serie === 1 ? "Tag" : "Tage"}`, "ohne verpassten Anschluss") : "";
+    const puenktlich = (w ? wert(w.verspaetung ? `${w.verspaetung} min` : "keine", "Verspätung diese Woche") + wert(w.anschluesse, "Anschlüsse geschafft") : "") + serie;
+    const km = (w ? wert(w.km, "diese Woche") : "") + wert(s.semester_km, semester);
+    setzen(el, `<section class="karte"><h2>Zeit unterwegs</h2>${zeit}</section>
+      ${puenktlich ? `<section class="karte"><h2>Pünktlichkeit</h2><div class="werte">${puenktlich}</div></section>` : ""}
+      ${km ? `<section class="karte"><h2>Kilometer</h2><div class="werte">${km}</div></section>` : ""}`);
+  }
+  const blatt = document.getElementById("s-statistik");
+  blatt.classList.toggle("rollt", el.offsetHeight > blatt.clientHeight + 1);
 }
 function neuZeichnen(fokus) {
   tage(daten);
@@ -906,7 +1118,7 @@ async function senden(pfad, inhalt) {
 }
 
 /* ---------- Bedienung ---------- */
-function blaettern(key, schritt) {
+function blaettern(key, schritt) {       // Pfeiltasten auf den Chips
   const [datum, richtung] = key.split(":");
   const t = daten.tage.find(x => x.datum === datum), f = t && t.fahrten.find(x => x.richtung === richtung);
   if (!f || !f.optionen || f.optionen.length < 2) return;
@@ -937,7 +1149,25 @@ document.addEventListener("click", async ev => {
     // Mit Tag (z. B. "ändern" an einem Tag): gleich zur Hinfahrt, sonst erst den Tag wählen
     const tag = a.dataset.aendern || (daten.tage[tagIndex] && daten.tage[tagIndex].datum) || daten.anpassen.tage[0].datum;
     wzStart(tag, a.dataset.aendern ? 1 : 0);
-    document.getElementById("anpassen").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+    document.getElementById("s-plan").scrollTo({top: 0, behavior: "instant"});
+    zurSeite(0);
+    return;
+  }
+  const se = ev.target.closest("[data-seite]");
+  if (se) { zurSeite(+se.dataset.seite); return; }
+  const mi = ev.target.closest("[data-mitte]");
+  if (mi && daten) { mitteSetzen(...mi.dataset.mitte.split(":")); zurSeite(1); return; }
+  const fa = ev.target.closest("[data-fahrt]");
+  if (fa && daten) { zurFahrt(fa.dataset.fahrt); return; }
+  if (ev.target.closest("[data-meldungen]")) { document.getElementById("meldungen").showModal(); return; }
+  if (ev.target.closest("#m-zu") || ev.target.id === "meldungen") { document.getElementById("meldungen").close(); return; }
+  const ba = ev.target.closest("[data-balken]");
+  if (ba && daten) { statTag = statTag === +ba.dataset.balken ? -1 : +ba.dataset.balken; statistikSeite(daten); return; }
+  const ge = ev.target.closest("[data-gefahren]");
+  if (ge) {
+    ge.disabled = true;
+    senden("api/gefahren", {datum: ge.dataset.datum, richtung: ge.dataset.richtung, gefahren: ge.dataset.gefahren === "ja"})
+      .then(laden).catch(e => { ge.disabled = false; ge.textContent = e.message; });
     return;
   }
   const sk = ev.target.closest("[data-stapel]");
@@ -965,9 +1195,6 @@ document.addEventListener("click", async ev => {
   const auf = ev.target.closest("[data-auf]"), zu = ev.target.closest("[data-zu]");
   if (auf || zu) {
     const key = (auf || zu).dataset[auf ? "auf" : "zu"];
-    if (key.endsWith(":rueck") && (auf ? rueckZu.delete(key) : !rueckZu.has(key) && rueckZu.add(key))) {
-      rueckZuMerken(); neuZeichnen();      // offene Rückfahrt: auf/zu sofort, ohne Abruf
-    }
     if (auf) { offen.add(auf.dataset.auf); auf.querySelector(".mehr").textContent = "lädt …"; }
     else offen.delete(zu.dataset.zu);
     try { sessionStorage.setItem("zugbot-offen", JSON.stringify([...offen])); } catch (e) {}
@@ -1020,8 +1247,6 @@ document.addEventListener("click", async ev => {
     }
     return;
   }
-  const sp = ev.target.closest("#akzent[data-sprung]");
-  if (sp && !ev.target.closest("button")) { zurFahrt(sp.dataset.sprung); return; }
   const w = ev.target.closest("[data-waehlen]");
   if (w) {
     w.disabled = true; w.textContent = "Wird übernommen …";
@@ -1034,21 +1259,14 @@ document.addEventListener("click", async ev => {
     }
   }
 });
-/* Tipp auf die blaue Box: zur passenden Fahrt von heute, aufgeklappt */
+/* Zur ausführlichen Fahrt auf der Seite "Fahrplan" */
 function zurFahrt(key) {
   const [datum, richtung] = key.split(":");
-  tagIndex = 0;
-  try { sessionStorage.setItem("zugbot-tag", 0); } catch (e) {}
-  if (rueckZu.delete(key)) rueckZuMerken();
-  const f = daten && daten.tage[0].fahrten.find(x => x.richtung === richtung);
-  if (f && f.zu) {
-    offen.add(key);
-    try { sessionStorage.setItem("zugbot-offen", JSON.stringify([...offen])); } catch (e) {}
-    planen(0);
-  }
-  neuZeichnen();
-  const el = document.getElementById(`fahrt-${datum}-${richtung}`);
-  if (el) el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+  const t = daten.tage.find(x => x.datum === datum), f = t && t.fahrten.find(x => x.richtung === richtung);
+  if (f && f.zu && !f.rueck_offen) ladeFahrt(key);
+  const el = document.getElementById(`fahrt-${datum}-${richtung}`), blatt = document.getElementById("s-plan");
+  if (el) blatt.scrollTo({top: el.offsetTop - blatt.offsetTop, behavior: "instant"});
+  zurSeite(0);
 }
 function meldungBei(el, text, art) {
   const m = document.createElement("span");
@@ -1057,18 +1275,6 @@ function meldungBei(el, text, art) {
   el.after(m);
 }
 
-/* Wischen über eine Verbindung: genau eine Option weiter oder zurück */
-let wisch = null;
-document.addEventListener("touchstart", ev => {
-  const a = ev.target.closest(".auswahl");
-  wisch = a && ev.touches.length === 1 ? {key: a.dataset.key, x: ev.touches[0].clientX, y: ev.touches[0].clientY} : null;
-}, {passive: true});
-document.addEventListener("touchend", ev => {
-  if (!wisch) return;
-  const dx = ev.changedTouches[0].clientX - wisch.x, dy = ev.changedTouches[0].clientY - wisch.y;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) blaettern(wisch.key, dx < 0 ? 1 : -1);
-  wisch = null;
-}, {passive: true});
 /* Tastatur: Pfeiltasten auf den Chips */
 document.addEventListener("keydown", ev => {
   const z = ev.target.closest && ev.target.closest("[data-zeigen]");
@@ -1097,8 +1303,6 @@ function beschleunigen() { schnell = 20; planen(1500); }
 function planen(ms) { clearTimeout(timer); timer = setTimeout(laden, ms); }
 
 function meldungenZeigen(liste) {
-  document.getElementById("meldungen").hidden = !liste.length;
-  document.getElementById("m-anzahl").textContent = liste.length ? `· ${liste.length}` : "";
   setzen(document.getElementById("m-liste"), liste.map(m =>
     `<li class="${m.prio === "hoch" || m.prio === "dringend" ? "wichtig" : ""}"><span class="um">${esc(m.um)}</span>
       <span><b>${esc(m.titel)}</b><span class="text">${esc(m.text)}</span></span></li>`).join(""));
@@ -1135,7 +1339,7 @@ async function laden() {
   if (neueVersion(d.version)) return;
   try {
     // Läuft heute gleich oder gerade eine Fahrt, zeigt die Seite "Heute", auch wenn
-    // zuletzt "Morgen" offen war. Sonst passen die blaue Box und die Karten nicht zusammen.
+    // zuletzt "Morgen" offen war. Sonst steht die laufende Fahrt nicht vorn.
     if (heuteZeigen && d.kopf.r && (d.kopf.unterwegs || new Date(d.kopf.ab_iso) - Date.now() < 3 * 3600e3)) tagIndex = 0;
     heuteZeigen = false;
     daten = d; geladenUm = Date.now();
@@ -1149,7 +1353,7 @@ async function laden() {
       + ` · Seite ${SEITEN_VERSION.slice(0, 7)}`;
     // ausgewählte Chips nach einer Übernahme wieder der überwachten Fahrt folgen lassen
     d.tage.forEach(t => t.fahrten.forEach(f => { if ((f.optionen || []).some(o => o.wird_gewaehlt)) delete auswahl[`${t.datum}:${f.richtung}`]; }));
-    akzent(d); tage(d); anpassen(d); meldungenZeigen(d.meldungen || []);
+    tage(d); anpassen(d); statistikSeite(d); meldungenZeigen(d.meldungen || []);
     const wartend = JSON.stringify(d.tage).includes('"wird_gewaehlt":true') || d.anpassen.tage.some(t => t.ausstehend);
     if (wartend && schnell > 0) { schnell--; planen(3000); return; }
     if (JSON.stringify(d.tage).includes('"heim":null') && tafelWarten < 12) { tafelWarten++; planen(4000); return; }
@@ -1164,23 +1368,25 @@ async function laden() {
 }
 laden();
 // Countdown im Kasten mitzählen, ohne den Pi zu fragen
-setInterval(() => { if (daten && !document.hidden) akzent(daten); }, 20000);
+setInterval(() => { if (daten && !document.hidden) jetztSeite(daten); }, 20000);
 // Zurück auf der Seite (Handy entsperrt, Tab gewechselt): sofort frisch laden statt bis zu 1 min warten
 function zurueck() {
   if (document.hidden || Date.now() - geladenUm < 15000) return;
   if (Date.now() - geladenUm > 120000) document.getElementById("modus").textContent = "aktualisiere …";
-  if (Date.now() - geladenUm > 600000) heuteZeigen = true;     // nach längerer Pause wieder bei "Heute" anfangen
+  if (Date.now() - geladenUm > 600000) { heuteZeigen = true; zurSeite(1, false); }     // nach längerer Pause wie neu geöffnet
   laden();
 }
 /* Runterziehen lädt neu. Nur als App vom Home-Bildschirm: Safari hat das selbst. */
 if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) {
   const z = document.getElementById("ziehen");
-  let start = null, weg = 0;
+  let start = null, links = 0, weg = 0;
   document.addEventListener("touchstart", ev => {
-    start = window.scrollY <= 0 && ev.touches.length === 1 ? ev.touches[0].clientY : null; weg = 0;
+    const b = ev.target.closest(".blatt");
+    start = b && b.scrollTop <= 0 && ev.touches.length === 1 ? ev.touches[0].clientY : null; links = ev.touches[0].clientX; weg = 0;
   }, {passive: true});
   document.addEventListener("touchmove", ev => {
     if (start === null) return;
+    if (Math.abs(ev.touches[0].clientX - links) > 12 && weg < 12) { start = null; z.style.height = "0"; return; }   // Seitenwechsel
     weg = Math.max(0, ev.touches[0].clientY - start);
     z.style.height = Math.min(weg / 2, 40) + "px";
     z.textContent = weg > 90 ? "Loslassen zum Aktualisieren" : "Zum Aktualisieren ziehen";

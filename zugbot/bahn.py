@@ -114,9 +114,11 @@ class Bahn:
             "time": zeit.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }).get("stopTimes", [])
 
-    def fahrt(self, trip_id: str) -> dict:
-        """Eine einzelne Fahrt mit allen Halten (als Verbindung mit einem Abschnitt)."""
-        return self._get("/api/v5/trip", {"tripId": trip_id, "language": "de"})
+    def fahrt(self, trip_id: str, verlauf: bool = False) -> dict:
+        """Eine einzelne Fahrt mit allen Halten (als Verbindung mit einem Abschnitt).
+        verlauf=True: mit Streckenverlauf (legGeometry), für die Kilometer."""
+        return self._get("/api/v5/trip", {"tripId": trip_id, "language": "de",
+                                           **({"detailedLegs": "true"} if verlauf else {})})
 
     def aktualisieren(self, verbindungs_id: str) -> dict:
         """Holt Verspätungen und Ausfälle für eine gespeicherte Verbindung (refresh-itinerary)."""

@@ -2,7 +2,8 @@
 
 Dieses Dokument beschreibt die Web-App (das „Dashboard“) so genau, dass jemand
 ohne Vorwissen das Design überarbeiten kann, ohne Funktionen kaputtzumachen.
-Stand: Redesign „Offline-Orange“ (Commit `d81551c`, 30.11.2026).
+Stand: drei Seiten statt Scrollen (18.12.2026), Aussehen wie im Redesign
+„Offline-Orange“ (Commit `d81551c`, 30.11.2026).
 Die Vorlagen dazu liegen in `docs/redesign/` (Entwürfe, Prompt, Logo-Dateien).
 
 ---
@@ -106,66 +107,38 @@ neu zeichnen.
   Kartentitel: 16px/700. Nebentext: 13px grau.
 
 ### Layout
-- Spalte mit maximal 440px, 16px Rand und `env(safe-area-inset-*)` für die
-  iPhone-Notch.
-- **Ab 880px** werden Heute und Morgen nebeneinander gezeigt (zwei Spalten,
-  max. 900px). Die Reiter verschwinden dann. Die Kopfkarte bleibt 440px
-  breit, damit der Stapel nicht auseinandergezogen wird.
+- **Drei Seiten nebeneinander** (`.pager`, `scroll-snap-type: x mandatory`):
+  Fahrplan, Jetzt, Statistik. Beim Öffnen und nach 10 min Pause steht die Seite
+  auf „Jetzt“, ohne Animation.
+- Nur „Fahrplan“ scrollt senkrecht (`.blatt.rollt`). „Jetzt“ passt immer auf den
+  Bildschirm: `passen()` gibt dem Kartenstapel die Höhe, die übrig bleibt. Reicht
+  selbst das nicht (sehr kleiner Bildschirm bei Ausfall mit vielen Zügen), darf die
+  Seite zur Sicherheit scrollen, statt etwas abzuschneiden.
+- 20px Rand, 8px Lücke: Die Nachbarseite schaut 12px hervor. Unten Seitenpunkte.
+- Dazu `env(safe-area-inset-*)` für die iPhone-Notch und `100dvh` wegen Safaris
+  Adressleiste.
+- **Ab 880px** stehen alle drei Seiten nebeneinander, ohne Wischen und Punkte.
 - Alles sind Karten (`.karte`, mit 1px Rand) auf dem Seitenhintergrund,
   Abstand 12px.
 
 ---
 
-## 4. Aufbau der Seite von oben nach unten
+## 4. Aufbau der drei Seiten
 
 ```
-┌ Kopf: [Logo] Montag, 30. November         ● Live · geprüft 07:12 ┐
-│ (Störungsbox, nur bei Problemen, gelb)                           │
-│ Los in 23 min                          an 08:12 · Lichtwiese     │
-│ ┌ STAPEL ──────────────────────────────────────────────────────┐ │
-│ │ [RE 50] (+4)                                  Schritt 1 von 3 │ │
-│ │                                                              │ │
-│ │ Gelnhausen                                          ┌──────┐ │ │
-│ │ 06:37                                               │GLEIS │ │ │
-│ │ → Frankfurt Hbf · an 07:09                          │  2   │ │ │
-│ └──────────────────────────────────────────────────────────────┘ │
-│   └ RB 82 … (dahinter, 46px tiefer, 5 % kleiner) ──────────────┘  │
-│     └ Tram 3 … (dahinter, dunkel bzw. creme) ─────────────────┘   │
-│ [Anschluss nicht bekommen? RB 82 07:56   (RB 82 nehmen)]  gelbe Box│
-│ [   Heute Mo    |   Morgen Di   ]   ← Reiter, sticky              │
-│ (Zeiten anpassen, nur wenn geöffnet)                             │
-│ ┌ Stundenplan                         (Lichtwiese) ┐             │
-│ │ (Ort) 08:00 Mathe III, L1|01 K02                 │             │
-│ │ (Uhr) Zeiten nach Stundenplan · ändern           │             │
-│ │ (Glocke) Push um 06:07                           │             │
-│ └──────────────────────────────────────────────────┘             │
-│ ┌ Hinfahrt                            3 Optionen ┐               │
-│ │ [06:07 an 07:50] [06:37 ●] [07:07 +4]  ← Zeit-Chips            │
-│ │ an 08:12 · 1 h 35 min · 2 Umstiege             │               │
-│ │ (Wird überwacht) (Empfohlen)                    │               │
-│ │ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬                    Mini-Balken │               │
-│ │ 06:37 ● Gelnhausen   [Gl. 2]                    │               │
-│ │       │ RE 50 Richtung Frankfurt · pünktlich · 32 min           │
-│ │ 07:20 ○ Frankfurt Hbf  an 07:09 · 11 min Umstieg│               │
-│ │       │ RB 82 …                                 │               │
-│ │ 07:52 ○ Darmstadt Hbf                           │               │
-│ │       ┌ Tram 2, 3 etwa alle 5 min ─────────┐    │               │
-│ │       │ [07:54 Tram 2][07:59 Tram 3] …     │ ← Tram-Box         │
-│ │       └────────────────────────────────────┘    │               │
-│ │       │ Tram 2 …  (dunkle bzw. helle Linie)     │               │
-│ │ 08:12 ● TU-Lichtwiese/Campus                    │               │
-│ │ [Diese nehmen]                                  │               │
-│ │ ── Abfahrten Gelnhausen · Stand 06:10 ──        │               │
-│ │ 06:37 RE 50 · Gl. 2           dein Zug          │               │
-│ │ 06:52 RB 51 · Gl. 1 · Frankfurt  [Nehme ich]    │               │
-│ │       an 08:30 · 18 min später                  │               │
-│ │ 3 weitere Züge                                  │               │
-│ └─────────────────────────────────────────────────┘               │
-│ ┌ Rückfahrt                 16:20 → 17:48  Details ┐ (zugeklappt)  │
-│ ┌ Meldungen heute · 3                          ▾ ┐               │
-│ Zeiten für andere Tage anpassen                                   │
-│ Zuletzt geprüft 07:12 Uhr · Seite 3f9a1c2 · Quellen               │
-└──────────────────────────────────────────────────────────────────┘
+Kopf: [Logo] Freitag, 18. Dezember      ● Live · geprüft 15:13   (auf allen Seiten)
+
+ FAHRPLAN (scrollt)        JETZT (Start)                STATISTIK
+┌ Zeiten anpassen ┐       Los in 1 h 6 min  zu Hause…  ┌ Zeit unterwegs ───┐
+│ (nur wenn offen)│       ┌ STAPEL ────────────────┐   │ 15 h 15 diese Wo. │
+┌ Rückfahrt ──────┐       │ [RB 82] (+3)  Schritt 1│   │ heute · Semester  │
+│ 16:08 → 17:22   │       │ 16:08         GLEIS 1  │   │ ▅ ▇ ▆ ▅ ▃  Mo–Fr  │
+│ Zeitstrahl      │       └ RE 50 … (dahinter) ────┘   │ im Zug / Warten   │
+│ Abfahrten …     │       [16:08][17:06][17:30] Chips  ┌ Pünktlichkeit ────┐
+┌ Hinfahrt (zu) ──┐       [ Heute | Morgen ]           ┌ Kilometer ────────┐
+┌ Stundenplan ────┐       ┌ Hinfahrt angekommen 08:51 nicht gefahren ┐
+ Links, Quellen           └ Meldungen heute · 6                    > ┘
+                                 ●  ▬  ●
 ```
 
 ### 4.1 Kopf (`.kopf`)
@@ -183,8 +156,10 @@ oder „Bahndaten gerade nicht erreichbar“.
 ### 4.3 Kopfkarte (`#akzent`, Kartenstapel)
 Das Wichtigste auf einen Blick. Sie wird alle 20 s lokal neu gezeichnet, damit
 der Countdown stimmt, ohne den Pi zu fragen. Id und Klasse heißen aus
-historischen Gründen weiter `akzent`, weil Click-Handler und `zurFahrt` daran
-hängen.
+historischen Gründen weiter `akzent`. Gezeichnet wird sie von `jetztSeite`.
+
+Welche Fahrt dort steht, legt `mitteRichtung` fest: die nächste oder laufende,
+morgen die Hinfahrt, oder die, die man unten in den Zeilen antippt (`mitteWahl`).
 
 **Kopfzeile:** links groß „Los in 23 min“, „Jetzt los“ oder „Los um 16:20“
 (ab 3 h vorher), rechts klein „an 08:12 · Lichtwiese“ bzw. „zu Hause 17:48“.
@@ -198,8 +173,8 @@ hängen.
   sieht), Tram/Bus-Karten fast schwarz (hell) bzw. creme (dunkel).
 - Gelbe Marken: „+4“ bzw. „fällt aus“ an der verspäteten Karte, „knapp“ an
   der Karte, die man nach einem knappen Umstieg erreichen muss.
-- Die Karten liegen absolut übereinander: jede weitere 46px tiefer und 5 %
-  kleiner, 220px hoch, Radius 24px.
+- Die Karten liegen absolut übereinander: jede weitere 30–46px tiefer und 5 %
+  kleiner, je nach Platz 146–240px hoch (`passen`), Radius 24px.
 - **Antippen** (`data-stapel`, `stapelTipp`): die vordere Karte springt zur
   Fahrtkarte (`zurFahrt`), eine hintere gleitet nach vorn (0,45 s, bei
   `prefers-reduced-motion` sofort). Dafür wird nur `transform` an den
@@ -213,8 +188,7 @@ Vergangenheit fallen aus dem Stapel. Vorn liegt das nächste Fahrzeug, in das
 man einsteigt; das, in dem man sitzt, rückt nach hinten.
 
 **Leer** (`kopf.leer`): keine Stapelkarten, sondern eine ruhige Karte in
-Kartenfarbe mit „Heute frei“, „Für heute erledigt“, „Rückfahrt noch offen“
-(antippbar über `#akzent[data-sprung]`) oder „Noch kein Plan“ und darunter
+Kartenfarbe mit „Heute frei“, „Für heute erledigt“, oder „Noch kein Plan“ und darunter
 die Fahrt von morgen.
 
 **Alternativen** (`kopf.alternativen`) stehen unter dem Stapel in einer gelben
@@ -228,17 +202,22 @@ Welchen Zug nimmst du?“) und je Möglichkeit einer Zeile mit Zug, Ankunft,
 „zu spät“ (Warnung-Schrift) und „Nehme ich“. Die Möglichkeit, die gerade im
 Plan steht, trägt statt des Knopfs den Chip „im Plan“.
 
-Der frühere Segment-Balken der Kopfkarte ist entfallen; der Stapel zeigt
-dieselbe Information. Der Mini-Balken in der Fahrtkarte bleibt.
+**Zeit-Chips** (`#optionen`, `chipsHtml`): eine Option je Abfahrt. Antippen zeigt
+sie nur im Stapel und auf „Fahrplan“; erst **„Diese nehmen“** ändert den Plan. Bei
+Ausfall stehen statt der Chips die Ersatzzüge (siehe oben).
+
+**Zeilen** (`#kompakt`, `kompaktHtml`): die andere Fahrt des Tages (antippen holt
+sie nach oben), „Hinfahrt angekommen 08:51“ mit „nicht gefahren“ bzw. „doch
+gefahren“ (nur am selben Tag) und „Meldungen heute · 6“.
 
 ### 4.4 Reiter Heute/Morgen (`#reiter`)
-- Eine Leiste in Chip-Farbe, `position: sticky` mit Schatten.
+- Eine Leiste in Chip-Farbe auf „Jetzt“, unter Stapel und Chips. Sie gilt auch
+  für „Fahrplan“.
 - Der aktive Reiter ist orange mit dunkler Schrift. Unter dem Namen steht
   klein der Wochentag.
 - Läuft heute gerade eine Fahrt oder steht sie in den nächsten 3 h an, springt
   die Seite beim ersten Laden auf Heute. Abends startet sie auf Morgen
   (`start_tag`).
-- Ab 880px sind die Reiter ausgeblendet, beide Tage stehen nebeneinander.
 
 ### 4.5 Tag (`.tag`): Infokarte und Fahrtkarten
 
@@ -262,13 +241,9 @@ dieselbe Information. Der Mini-Balken in der Fahrtkarte bleibt.
      Daten. Die andere lädt erst beim Aufklappen, über `?offen=` in
      `api/status`. Das hält die Antwort klein und schnell auf dem Pi.
 2. **Ausführlich** (`fahrtKarte`):
-   - **Zeit-Chips** (`.zchip`), eine Option je Abfahrt, mit Abfahrt groß und
-     darunter „an 08:12“ oder die Lage.
-     - Der gewählte Chip ist orange mit dunkler Schrift (`aria-pressed`).
-     - Ein grüner Punkt oben rechts heißt: diese Fahrt wird überwacht.
-     - Wischen über die Verbindung blättert eine Option weiter; am Desktop
-       geht das mit den Pfeiltasten.
-   - **Meta:** „an 08:12 · 1 h 35 min · 2 Umstiege“.
+   - Gezeigt wird die Option, deren Chip auf „Jetzt“ gewählt ist. Chips und
+     Wischen gibt es hier nicht mehr: Wischen wechselt nur noch die Seite.
+   - **Meta:** „1 h 35 min · 2 Umstiege“.
    - **Marken:** „Wird überwacht“ (Orange-Fläche), „Wird übernommen …“,
      „Empfohlen“ (grün), Warnungen (gelb).
    - Hinweis „Zeiten laut Fahrplan, Echtzeit ab 90 min vor der Abfahrt“.
@@ -278,9 +253,8 @@ dieselbe Information. Der Mini-Balken in der Fahrtkarte bleibt.
      überwachte ist.
    - **Abfahrtstafel** (Abschnitt 4.7), oder der Link
      „Andere Züge anzeigen“.
-   - Ist die Fahrt Nebenfahrt, steht oben rechts „Einklappen“, sonst
-     „3 Optionen“.
-3. **Rückfahrt noch offen** (`rueckOffenKarte`):
+   - Ist die Fahrt Nebenfahrt, steht oben rechts „Einklappen“.
+3. **Rückfahrt noch offen** (`rueckOffenKarte`), das Formular steht auf „Jetzt“:
    - Text: „Noch keine Zeit eingetragen. Sobald du sie einträgst …“.
    - Zeitfeld „Zurück ab“, Schnellwahl-Chips (Vorlesungsende plus Weg, dann
      halbstündlich) und Knopf „Berechnen“.
@@ -338,7 +312,7 @@ Sie hängt im Zeitstrahl am Halt Darmstadt Hbf (hin) bzw. am Campus (zurück).
   Seite fragt dann alle 4 s nach, höchstens 12-mal.
 
 ### 4.9 Zeiten anpassen (`#anpassen`, Assistent in vier Schritten)
-Er öffnet sich direkt unter den Reitern über „ändern“, „Trotzdem hin?“ oder
+Er öffnet sich ganz oben auf „Fahrplan“ über „ändern“, „Trotzdem hin?“ oder
 „Zeiten für andere Tage anpassen“. Rechts oben steht „Schließen“.
 
 - **Fortschritt** (`.wz-stand`): vier Balken mit Beschriftung
@@ -373,11 +347,22 @@ Er öffnet sich direkt unter den Reitern über „ändern“, „Trotzdem hin?�
   gezeichnet.
 
 ### 4.10 Meldungen (`#meldungen`)
-- Ein `<details>`, standardmäßig zu: „Meldungen heute · 3“.
+- Ein `<dialog>` über der Seite, geöffnet über die Zeile „Meldungen heute · 3“.
+  So muss „Jetzt“ nicht scrollen.
 - Darin die Pushs von heute mit Uhrzeit, fettem Titel und grauem Text.
   Wichtige Titel stehen in Warnung-Schrift.
 
-### 4.11 Fuß
+### 4.11 Statistik (`#statistik`, `statistikSeite`)
+- **Zeit unterwegs:** diese Woche groß, darunter heute und Semester. Balken Mo bis
+  Fr (Sa/So nur, wenn gefahren), geteilt in „im Zug“ (orange) und
+  „Warten/Umstieg“ (`--warten`). Antippen zeigt die Werte des Tages in der Legende.
+- **Pünktlichkeit:** Verspätung der Woche, Anschlüsse „9 von 10“, Serie.
+- **Kilometer:** Woche und Semester.
+- Leere Abschnitte fehlen, statt Nullen zu zeigen. Ganz ohne Fahrten steht dort nur
+  „Ab der ersten Fahrt siehst du hier deine Woche.“
+- Was die Zahlen genau bedeuten, steht oben in `zugbot/statistik.py`.
+
+### 4.12 Fuß (unten auf „Fahrplan“)
 - Link „Zeiten für andere Tage anpassen“.
 - Link „Fahrten im Kalender abonnieren“ (`webcal://`, Pfad aus `kalender` in `api/status`;
   ausgeblendet, wenn leer).
@@ -402,10 +387,12 @@ Er öffnet sich direkt unter den Reitern über „ändern“, „Trotzdem hin?�
   geändert hat. Sonst gingen Fokus und Scroll-Position verloren.
   Neuzeichnen = `innerHTML` des ganzen Tages.
 - **Gemerkt in `sessionStorage`:** gewählter Reiter, aufgeklappte
-  Nebenfahrten (`zugbot-offen`), eingeklappte offene Rückfahrt
-  (`zugbot-rueckzu`) und die Reload-Sperre (`zugbot-neu`).
+  Nebenfahrten (`zugbot-offen`) und die Reload-Sperre (`zugbot-neu`).
 - **Lokaler UI-Zustand** (geht beim Neuladen der Seite verloren):
+  - `seite`: welche der drei Seiten vorn ist.
   - `auswahl`: welche Option angezeigt wird.
+  - `mitteWahl`: welche Fahrt auf „Jetzt“ steht.
+  - `statTag`: angetippter Balken.
   - `tramWahl`: angetippte Tram.
   - `tafelMehr`: aufgeklappte Tafel.
   - `rueckEntwurf`: getippte, noch nicht gesendete Rückfahrtzeit.
@@ -415,7 +402,7 @@ Er öffnet sich direkt unter den Reitern über „ändern“, „Trotzdem hin?�
   Erfolge erscheinen als kleiner Text direkt nach dem Knopf
   (`meldungBei`).
 - **Barrierefreiheit:**
-  - `aria-pressed` an Chips, `role="tab"` an Reitern, `aria-live` an der
+  - `aria-pressed` an Chips, `aria-live` an der
     Kopfkarte, `:focus-visible` mit 3px Rahmen.
   - `prefers-reduced-motion` wird beachtet: kein Puls und kein weiches
     Scrollen.
@@ -434,6 +421,7 @@ HTTP 4xx und `{"fehler": "Text für den Nutzer"}`.
 | `POST api/zug` | `{datum, richtung, pt, linie}` | Bestimmten Zug oder bestimmte Tram nehmen („Nehme ich“). `pt` = Plan-Abfahrt `yymmddHHMM` |
 | `POST api/tafel` | `{datum, richtung}` | Abfahrtstafel laden |
 | `POST api/trams` | `{datum, richtung}` | Weitere Trams live laden |
+| `POST api/gefahren` | `{datum, richtung, gefahren: true\|false}` | Fahrt in der Statistik zählen oder nicht, nur heute |
 | `POST api/anpassen` | `{datum, an, los_ab, rueck_ab, heim_bis, campus, hin_von, hin_nach, rueck_von, rueck_nach}` oder `{datum, zuruecksetzen: true}` oder `{datum, nur_rueck: true, rueck_ab}` | Eigene Zeiten speichern |
 
 ### Aufbau von `api/status` (gekürzt)
@@ -446,6 +434,11 @@ HTTP 4xx und `{"fehler": "Text für den Nutzer"}`.
             "stapel": [{"linie","art":"zug|tram","schritt","von","ab","nach","an","ab_iso","an_iso",
                         "kachel","kachel_titel":"GLEIS|LINIE","plus","knapp"}]
             /* oder leer: */ "leer": "Heute frei", "zeile": "Morgen 06:37 ab Gelnhausen" },
+  "statistik": {"leer": false, "semester": "31 h 11", "semester_km": "1.433 km", "seit": "15.12.",
+                "heute": "1 h 42", "serie": 6,
+                "woche": {"gesamt","zug","warten","verspaetung": 32,"anschluesse": "18 von 18","km",
+                          "tage": [{"name": "Mo","zug": 150,"warten": 37,"text": "3 h 07","heute": false}]} /* oder null */},
+  "gefahren_heute": [{"richtung": "hin", "gefahren": true}],
   "meldungen": [{"um": "06:07", "titel": "…", "text": "…", "prio": "hoch"}],
   "tage": [{
     "name": "Heute", "datum": "2026-11-30", "titel": "Montag, 30. November",
@@ -457,7 +450,7 @@ HTTP 4xx und `{"fehler": "Text für den Nutzer"}`.
       "zu": false, "aufklappbar": false, "rueck_offen": false, "fehlt": "", "rueck_zeit": "",
       "kurz": {"ab": "06:37", "an": "08:12", "lage": "+3 min", "lage_art": "warn", "vorbei": false},  // nur wenn zu
       "optionen": [ /* je eine fahrt_daten, plus: */ {
-         "schluessel": "…", "gewaehlt": true, "wird_gewaehlt": false, "empfohlen": true, "fahrplan": false,
+         "schluessel": "…", "gewaehlt": true, "wird_gewaehlt": false, "empfohlen": true, "fahrplan": false, "stapel": [...], "ziel_kurz": "Lichtwiese",
          "stadt": {"titel", "text", "halt": 2, "live": false, "nachladbar": true,
                    "fahrten": [{"ab","an","linie","nach","steig","deine","knapp","zu_spaet",
                                 "waehlbar","pt","halt_id"}]} }],
@@ -496,8 +489,9 @@ setzt sie nur zusammen. Muss ein Text anders lauten, ändert man ihn besser in
 ## 7. Anker, an denen JS hängt (nicht still umbenennen)
 
 - **IDs:** `datum`, `live`, `modus`, `stoerung`, `ziehen`, `akzent`,
-  `reiter`, `reiter-N`, `tag-N`, `tage`, `anpassen`, `a-schliessen`, `a-wz`,
-  `a-meldung`, `a-speichern`, `a-zurueck`, `meldungen`, `m-anzahl`,
+  `pager`, `s-plan`, `s-jetzt`, `s-statistik`, `jetzt`, `optionen`, `kompakt`,
+  `statistik`, `punkte`, `reiter`, `reiter-N`, `tage`, `anpassen`, `a-schliessen`, `a-wz`,
+  `a-meldung`, `a-speichern`, `a-zurueck`, `meldungen`, `m-zu`,
   `m-liste`, `stand`, `fahrt-<datum>-<richtung>`, `rz-<datum>`,
   `wz-hin`, `wz-rueck`.
 - **Klick-Attribute:**
@@ -509,15 +503,16 @@ setzt sie nur zusammen. Muss ein Text anders lauten, ändert man ihn besser in
     `data-richtung`, `data-knopf`).
   - Offene Rückfahrt: `data-rzeit`, `data-rberechnen`, `data-rloeschen`,
     `data-rentwurf`.
-  - Kopfkarte: `#akzent[data-sprung]` (Kopfzeile und leere Karte),
-    `data-stapel` (Stapelkarten, Index in `kopf.stapel` nach dem Wegfiltern).
+  - Seiten: `data-seite`, `data-mitte` (Fahrt nach „Jetzt“ holen), `data-fahrt`
+    (zur Fahrt auf „Fahrplan“), `data-meldungen`, `data-gefahren`, `data-balken`.
+  - Kopfkarte: `data-stapel` (Stapelkarten, Index in `kopf.stapel` nach dem Wegfiltern).
   - Assistent: `data-wz-tag`, `data-wz-geh`, `data-wz-weiter`,
     `data-wz-speichern`, `data-wz-zuruecksetzen`, `data-wz-hinart`,
     `data-wz-rueckart`, `data-wz-hinziel`, `data-wz-hinvon`,
     `data-wz-rueckvon`, `data-wz-ruecknach`, `data-wz-zeit` + `data-w`,
     `data-wz-eingabe`.
-- **Klassen mit Logik:** `.auswahl` (Wischfläche, `data-key`), `.wz`,
-  `.mehr` (Text „lädt …“), `.tag.aktiv`.
+- **Klassen mit Logik:** `.blatt` (Seite), `.rollt` (darf scrollen), `.wz`,
+  `.mehr` (Text „lädt …“).
 - Es gibt **einen** globalen Click-Handler (`document.addEventListener("click")`),
   der nach diesen Attributen sucht. Der Assistent hängt sich ganz vorne ein.
 
@@ -569,6 +564,9 @@ Situation des Nutzers.
     Neues Logo (Zugfront), Strich-Icons statt Emojis. Siehe Abschnitt 3 und
     4.3, Vorlagen in `docs/redesign/`. Die Punkte 2 und 7 sprechen noch von
     der „blauen Karte“; das ist die heutige Kopfkarte.
+17. **Drei Seiten statt Scrollen und Statistik** (18.12.): Das Wichtigste passt
+    ohne Scrollen auf einen Bildschirm, Details liegen links, die Statistik
+    rechts. Deshalb blättert Wischen keine Optionen mehr.
 
 **Durchgehende Leitlinien, die sich bewährt haben:**
 - Auf dem Handy zählt die **nächste Handlung**, nicht die Vollständigkeit.
@@ -603,7 +601,7 @@ Situation des Nutzers.
 ```bash
 .venv/bin/python -m pytest -q
 ```
-Es gibt 110 Tests. Sie prüfen auch die Daten, die die Seite bekommt
+Es gibt knapp 150 Tests. Sie prüfen auch die Daten, die die Seite bekommt
 (z. B. `tests/test_tram_wahl.py`, `tests/test_orte.py`).
 
 **Vorschau ohne Pi:** Die Seite braucht nur `index.html` und eine Datei

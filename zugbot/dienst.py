@@ -24,7 +24,7 @@ from typing import Optional
 
 import requests
 
-from . import bewertung, config, ntfy, stundenplan, takt, texte, ueberwachung, wuensche, zustand
+from . import bewertung, config, ntfy, statistik, stundenplan, takt, texte, ueberwachung, wuensche, zustand
 from . import planer as planer_mod
 from . import tafel as tafel_mod
 from .bahn import Bahn, BahnFehler
@@ -147,6 +147,7 @@ class Dienst:
             self._abendplan(z, jetzt, morgen)
             for richtung in ("hin", "rueck"):
                 self._ueberwachen(z, jetzt, heute, richtung)
+            self._statistik(z, jetzt)
 
             if status.get("ausfall_gemeldet"):
                 ntfy.senden("Bahndaten wieder da", "Die Verbindungsdaten sind wieder erreichbar.", "niedrig")
@@ -166,6 +167,13 @@ class Dienst:
         status["modus"] = self._modus(z, jetzt)
         status["takt_um"] = jetzt.isoformat()
         zustand.speichern(z)
+
+    def _statistik(self, z: dict, jetzt: datetime) -> None:
+        """Angekommene Fahrten festhalten. Nur Zusatz: ein Fehler hier darf nichts aufhalten."""
+        try:
+            statistik.eintragen(z, self.regeln, jetzt, self.bahn)
+        except Exception:
+            log.exception("Statistik fehlgeschlagen")
 
     def _modus(self, z: dict, jetzt: datetime) -> str:
         for r in ("hin", "rueck"):
@@ -189,7 +197,8 @@ class Dienst:
             or Verbindung.aus_dict(alt["hin"]).an < jetzt)   # schon gefahren: neue Planung kennt nur den Fahrplan
         p = self.tag_planen(d, w, ("rueck",) if hin_bleibt else ("hin", "rueck"))
         if hin_bleibt and not p["tag"]["frei"]:
-            for k in ("optionen", "stadt", "tafel", "zusatz", "alternativen", "geprueft", "zug", "wahl", "zug_fehler"):
+            for k in ("optionen", "stadt", "tafel", "zusatz", "alternativen", "geprueft", "zug", "wahl", "zug_fehler",
+                      "start", "verpasst"):
                 if (alt.get(k) or {}).get("hin") is not None:
                     p.setdefault(k, {})["hin"] = alt[k]["hin"]
             p["hin"] = alt["hin"]
@@ -235,7 +244,8 @@ class Dienst:
         if p["rueck_offen"]:
             log.info("Rückfahrt %s ohne eigene Zeit: aus dem Plan genommen", d)
             p["rueck"] = None
-            for k in ("optionen", "stadt", "tafel", "zusatz", "alternativen", "geprueft", "zug", "wahl", "zug_fehler"):
+            for k in ("optionen", "stadt", "tafel", "zusatz", "alternativen", "geprueft", "zug", "wahl", "zug_fehler",
+                      "start", "verpasst"):
                 (p.get(k) or {}).pop("rueck", None)
             p.setdefault("optionen", {})["rueck"] = []
             _fehler_setzen(p)
@@ -371,6 +381,7 @@ class Dienst:
             return
 
         v_neu = ueberwachung.aktualisiere(self.bahn, v, self.planer.gleise)
+        statistik.abfahrt_merken(p, richtung, v_neu, jetzt)
         mkey = f"{d.isoformat()}:{richtung}"
         zuletzt = z["gemeldet"].get(mkey, {})
         meldungen = ueberwachung.lage(v_neu, self.regeln, jetzt, zuletzt,
@@ -392,6 +403,7 @@ class Dienst:
             neu = erg.verbindung if erg else None
             if ueberwachung.ist_besser(neu, v_neu, self.regeln, jetzt):
                 klappt = richtung == "rueck" or not neu.ziel_zeit or neu.an <= neu.ziel_zeit
+                statistik.verpasst_merken(p, richtung, v_neu, self.regeln, jetzt)
                 if ausfall:
                     # Sofort ein Push, und im Dashboard fragen, welchen Zug du nimmst.
                     # Bis du wählst, überwacht der Bot den besten Vorschlag.

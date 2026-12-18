@@ -47,8 +47,10 @@ Abfahrt als pünktlich, vorher steht „Fahrplan“.
 | `zugbot/gleise.py` | Gleise aus der DB-API |
 | `zugbot/takt.py` | Welche Trams/Busse Hbf ↔ Campus passen, und in welchem Takt |
 | `zugbot/wuensche.py` | Eigene Zeiten pro Tag, gewählte Option |
+| `zugbot/statistik.py` | Gefahrene Fahrten speichern und auswerten |
 | `zugbot/ics_import.py` | Import |
 | `daten/zustand.json` | aktueller Plan, Optionen, gesendete Meldungen (zum Reinschauen) |
+| `daten/statistik.db` | alle gefahrenen Fahrten (SQLite), bleibt dauerhaft |
 | `daten/wuensche.json` | deine eigenen Zeiten und gewählten Verbindungen |
 | `deploy/` | systemd-Unit, logrotate, Installations- und Deploy-Skript |
 
@@ -70,6 +72,7 @@ Abfahrt als pünktlich, vorher steht „Fahrplan“.
 | Bahndaten 3x nicht erreichbar | **eine** Meldung (hoch), eine weitere, wenn es wieder geht (niedrig) |
 | Selbsttest alle 30 min | DNS, Transitous, DB, ntfy erreichbar? Bei Fehlern Push (hoch), Fehler stehen oben im Dashboard |
 | Eigene Zeiten geändert | Tag sofort neu planen; Push nur für heute oder wenn der Abendplan schon raus ist, und **nur zur Fahrt, die du angepasst hast** |
+| 5 min nach der Ankunft | Fahrt in die Statistik eintragen, Kilometer einmal je Strecke abfragen |
 | Andere Option gewählt | ab sofort diese überwachen (Meldungen, `/api/wecker`) |
 | „Nehme ich“ (Tafel, Tram, Ausfall-Box) | Rest der Fahrt ab **genau diesem** Zug planen, ab dann überwachen, Push „Neuer Plan“ (normal). Ist der Umstieg hinein laut Daten zu knapp, gilt der Zug trotzdem. Den Weg zum Darmstädter Hbf sucht der Bot passend neu (späteste Tram, die den Zug noch erreicht), solange du nicht unterwegs bist. Findet sich keine Weiterfahrt: „Keine Verbindung gefunden“ (hoch) |
 | bei jeder Prüfung einer Fahrt | alle Optionen mit DB-Echtzeit auffrischen, Abfahrtstafel ab 90 min vorher |
@@ -216,20 +219,28 @@ zugbot dashboard-url
 Die Adresse am iPhone in Safari öffnen → Teilen → „Zum Home-Bildschirm“. Die Seite
 aktualisiert sich jede Minute selbst.
 
-**Aufbau:** Oben die nächste Fahrt mit Countdown und Gleis, darunter die Reiter
-„Heute“ und „Morgen“ (am breiten Bildschirm nebeneinander). Pro Tag Termin, eigene Zeiten
-und je eine Karte für Hin- und Rückfahrt mit Zeitstrahl: Halte, Gleise, Umstiegszeiten,
-Züge blau, Tram/Bus orange.
+**Aufbau:** Drei Seiten zum Wischen, Start ist immer die Mitte (am breiten Bildschirm
+stehen sie nebeneinander):
+- **Fahrplan** (links): die Verbindung als Zeitstrahl mit Gleisen und Umstiegen, die
+  Abfahrtstafel, Stundenplan, „Zeiten anpassen“, Kalender-Abo. Nur diese Seite scrollt.
+- **Jetzt** (Mitte): Countdown, Kartenstapel, andere Verbindungen, Heute/Morgen, Meldungen.
+- **Statistik** (rechts): Zeit unterwegs, Pünktlichkeit, Kilometer.
 
-**Optionen:** Gibt es mehrere passende Verbindungen, stehen sie als Zeit-Chips über der
-Karte, jeweils mit Live-Status („+12 min“, „fällt aus“, „Anschluss weg“). Antippen zeigt
-sie an, Wischen über die Verbindung blättert genau eine weiter (am Mac: Pfeiltasten auf
-den Chips). Der grüne Punkt markiert die überwachte Fahrt. „Diese nehmen“ macht die
+**Optionen:** Gibt es mehrere passende Verbindungen, stehen sie als Zeit-Chips unter dem
+Kartenstapel, jeweils mit Live-Status („+12 min“, „fällt aus“, „Anschluss weg“). Antippen zeigt
+sie an (am Mac auch mit den Pfeiltasten auf den Chips). Der grüne Punkt markiert die überwachte Fahrt. „Diese nehmen“ macht die
 angezeigte Option zur überwachten. Alle Züge haben DB-Echtzeit; kommt ein anderer
 (z. B. verspäteter) Zug rechtzeitig am selben Umstiegsbahnhof an, erscheint er als eigene
 Option „… bis Frankfurt Hbf, dann weiter wie geplant“.
 
-**Blauer Kasten:** Zählt die Minuten bis zur Abfahrt selbst herunter. Unterwegs zeigt er nur den nächsten Schritt (Umstieg wo, welcher Zug, welches Gleis).
+**Countdown:** Zählt die Minuten bis zur Abfahrt selbst herunter. Unterwegs zeigt er nur den nächsten Schritt (Umstieg wo, welcher Zug, welches Gleis).
+
+**Statistik:** Gespeichert wird jede Verbindung, die bei deiner Ankunft im Plan stand, auf
+dem Pi in `daten/statistik.db`. Bist du doch nicht gefahren, tippe am selben Tag auf „Jetzt“
+auf „nicht gefahren“. Die Verspätung zählt gegen den Plan bei deiner Abfahrt; ein Anschluss
+gilt als verpasst, wenn der Bot dich deswegen unterwegs umplanen musste. Im Fahrplan stehen
+keine Kilometer, deshalb misst der Bot sie am Streckenverlauf. Löschen kann die Datei nur,
+wer sie von Hand entfernt; ein Deploy lässt `daten/` in Ruhe.
 
 **Meldungen heute:** Die Pushes des Tages zum Nachlesen (`daten/meldungen.json`).
 
