@@ -221,13 +221,15 @@ aktualisiert sich jede Minute selbst.
 
 **Aufbau:** Drei Seiten zum Wischen, Start ist immer die Mitte (am breiten Bildschirm
 stehen sie nebeneinander):
-- **Fahrplan** (links): die Verbindung als Zeitstrahl mit Gleisen und Umstiegen, die
-  Abfahrtstafel, Stundenplan, „Zeiten anpassen“, Kalender-Abo. Nur diese Seite scrollt.
-- **Jetzt** (Mitte): Countdown, Kartenstapel, andere Verbindungen, Heute/Morgen, Meldungen.
+- **Fahrplan** (links): Heute/Morgen, Hin- und Rückfahrt zum Aufklappen (immer nur eine offen)
+  mit Verbindungen, Zeitstrahl, Gleisen und Abfahrtstafel, dazu Stundenplan, Meldungen,
+  „Zeiten anpassen“ und Kalender-Abo. Nur diese Seite scrollt.
+- **Jetzt** (Mitte): nur Countdown und Kartenstapel der nächsten Fahrt, abends die für morgen.
+  Bei Ausfall oder verpasstem Anschluss stehen darunter die Ersatzzüge.
 - **Statistik** (rechts): Zeit unterwegs, Pünktlichkeit, Kilometer.
 
-**Optionen:** Gibt es mehrere passende Verbindungen, stehen sie als Zeit-Chips unter dem
-Kartenstapel, jeweils mit Live-Status („+12 min“, „fällt aus“, „Anschluss weg“). Antippen zeigt
+**Optionen:** Gibt es mehrere passende Verbindungen, stehen sie als Zeit-Chips in der
+aufgeklappten Fahrt, jeweils mit Live-Status („+12 min“, „fällt aus“, „Anschluss weg“). Antippen zeigt
 sie an (am Mac auch mit den Pfeiltasten auf den Chips). Der grüne Punkt markiert die überwachte Fahrt. „Diese nehmen“ macht die
 angezeigte Option zur überwachten. Alle Züge haben DB-Echtzeit; kommt ein anderer
 (z. B. verspäteter) Zug rechtzeitig am selben Umstiegsbahnhof an, erscheint er als eigene
@@ -236,8 +238,8 @@ Option „… bis Frankfurt Hbf, dann weiter wie geplant“.
 **Countdown:** Zählt die Minuten bis zur Abfahrt selbst herunter. Unterwegs zeigt er nur den nächsten Schritt (Umstieg wo, welcher Zug, welches Gleis).
 
 **Statistik:** Gespeichert wird jede Verbindung, die bei deiner Ankunft im Plan stand, auf
-dem Pi in `daten/statistik.db`. Bist du doch nicht gefahren, tippe am selben Tag auf „Jetzt“
-auf „nicht gefahren“. Die Verspätung zählt gegen den Plan bei deiner Abfahrt; ein Anschluss
+dem Pi in `daten/statistik.db`. Bist du doch nicht gefahren, tippe am selben Tag auf „Fahrplan“
+bei der Fahrt auf „nicht gefahren“. Die Verspätung zählt gegen den Plan bei deiner Abfahrt; ein Anschluss
 gilt als verpasst, wenn der Bot dich deswegen unterwegs umplanen musste. Im Fahrplan stehen
 keine Kilometer, deshalb misst der Bot sie am Streckenverlauf. Löschen kann die Datei nur,
 wer sie von Hand entfernt; ein Deploy lässt `daten/` in Ruhe.
@@ -261,8 +263,8 @@ spät kommst (grau); orange heißt: weniger Umstiegszeit als die 7 min der Regel
 Verspätung. Nur auf dem Standardweg über Darmstadt Hbf.
 
 **Schnell laden:** Ausführlich geladen wird nur die Hauptfahrt (Hinfahrt, bis du
-angekommen bist, danach die Rückfahrt). Die andere ist eine Zeile und lädt erst mit
-„Details“. Alles Rechnen mit Bahndaten macht der Dienst im Hintergrund; das Dashboard
+angekommen bist, danach die Rückfahrt). Die andere ist zugeklappt und lädt erst beim
+Aufklappen. Alles Rechnen mit Bahndaten macht der Dienst im Hintergrund; das Dashboard
 liest nur. Seite, Logo und Schrift bleiben im Browser zwischengespeichert (Seite 10 min,
 nach einem Deploy also spätestens dann aktuell).
 

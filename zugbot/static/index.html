@@ -76,18 +76,23 @@
   :focus-visible { outline: 3px solid var(--deins-text); outline-offset: 2px; }
   [hidden] { display: none !important; }
 
-  /* Drei Seiten nebeneinander: Fahrplan, Jetzt, Statistik. Die Nachbarseite schaut
-     am Rand 12 px hervor (20 px Rand minus 8 px Lücke). */
+  /* Drei Seiten nebeneinander: Fahrplan, Jetzt, Statistik. Jede füllt den Bildschirm ganz;
+     der Rand liegt in der Seite, damit Schatten nicht abgeschnitten werden. */
   .kopf, body > .stoerung { margin-left: 20px; margin-right: 20px; flex: none; }
-  .kopf { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px 8px; }
+  .kopf { display: flex; justify-content: space-between; align-items: center; padding: 14px 2px 12px; }
   body > .stoerung { margin-bottom: 8px; }
-  .pager { flex: 1; min-height: 0; display: flex; gap: 8px; padding: 0 20px; scroll-padding: 0 20px;
+  .pager { flex: 1; min-height: 0; display: flex;
     overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
   .pager::-webkit-scrollbar, .blatt::-webkit-scrollbar { display: none; }
   .blatt { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-align: center; scroll-snap-stop: always;
-    overflow: hidden; scrollbar-width: none; }
+    overflow: hidden; scrollbar-width: none; padding: 14px 18px 0; }
   .blatt.rollt { overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
   .inhalt { display: grid; gap: 12px; align-content: start; grid-template-columns: minmax(0, 1fr); padding-bottom: 4px; }
+  /* Jetzt: nur Countdown und Karten, in der Mitte der Seite und damit nah am Daumen */
+  #s-jetzt { display: flex; flex-direction: column; padding-top: 0; }
+  #jetzt { margin: auto 0; padding: 0 0 20px; flex: none; }
+  #jetzt .k-kopf { margin-bottom: 8px; }
+  #jetzt .k-kopf .gross { font-size: 36px; }
   .punkte { flex: none; display: flex; justify-content: center; }
   .punkte button { border: 0; background: none; padding: 8px 6px; cursor: pointer; }
   .punkte button::before { content: ""; display: block; width: 7px; height: 7px; border-radius: 4px; background: var(--grau); opacity: .45; transition: width .2s; }
@@ -139,8 +144,10 @@
   .sk .kachel small { font-size: 11px; font-weight: 800; letter-spacing: .04em; }
   .sk .kachel b { font-size: 30px; font-weight: 800; line-height: 1; }
   .k-leer { background: var(--karte); border: 1px solid var(--linie); border-radius: 24px; padding: 20px; }
+  button.k-leer { width: 100%; text-align: left; cursor: pointer; }
   .k-leer .oben { font-size: 14px; font-weight: 600; color: var(--grau); }
   .k-leer .gross { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin: 4px 0; }
+  .k-leer .oben, .k-leer .gross, .k-leer .zeile { display: block; }
   .k-leer .zeile { font-size: 15px; color: var(--grau); }
   .akzent .alt { padding: 12px 14px; border-radius: 16px; background: var(--achtung-flaeche); border: 1px solid var(--achtung-rand);
     display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 600; line-height: 1.3; }
@@ -150,7 +157,7 @@
   .akzent .wahl-zeile { display: flex; align-items: center; justify-content: space-between; gap: 10px;
     padding: 8px 0; border-top: 1px solid var(--achtung-rand); min-height: 56px; }
   .akzent .wahl-zeile .zusatz { color: var(--achtung-text); font-weight: 700; }
-  @media (prefers-reduced-motion: reduce) { .sk { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .sk, .zu .pfeil-zu { transition: none; } }
   .ziehen { text-align: center; font-size: 13px; color: var(--grau); font-weight: 600; overflow: hidden; height: 0; transition: height .15s; }
   .tafel-zeile .knapp { color: var(--achtung-text); font-weight: 700; }
 
@@ -165,24 +172,18 @@
   /* Breiter Bildschirm: alle drei Seiten nebeneinander statt wischen */
   @media (min-width: 880px) {
     .kopf, body > .stoerung, .pager { width: calc(100% - 40px); max-width: 1240px; margin-left: auto; margin-right: auto; }
-    .pager { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding: 0; overflow: hidden; }
+    .pager { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; overflow: hidden; }
+    .blatt { padding-left: 0; padding-right: 0; }
     .punkte { display: none; }
   }
 
-  /* Jetzt: kompakte Zeilen unter dem Umschalter */
+  /* Zeile "Meldungen heute" */
   .kompakt { background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; padding: 0 14px; }
-  .kompakt:empty, .optionen:empty { display: none; }
+  .kompakt:empty { display: none; }
   .kz { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 14px; }
-  .kz + .kz { border-top: 1px solid var(--linie); }
   .kz > button { border: 0; background: none; padding: 0; min-height: 44px; cursor: pointer; text-align: left; }
   .kz .haupt { flex: 1; min-width: 0; font-weight: 600; }
-  .kz .haupt .klein { font-weight: 500; }
-  .kz .weg { color: var(--grau); text-decoration: line-through; }
-  .kz .neben { color: var(--grau); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
   .kz .pf { width: 8px; height: 8px; border-right: 2px solid var(--grau); border-top: 2px solid var(--grau); transform: rotate(45deg); flex: none; }
-  .optionen .chips { margin-top: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); }
-  .optionen .wahl { margin-top: 8px; }
-  .optionen .wahl .knopf { flex: 1; min-height: 44px; }
 
   /* Meldungen: Fenster über der Seite */
   .fenster { border: 1px solid var(--linie); border-radius: 22px; background: var(--karte); color: var(--text); padding: 16px;
@@ -230,7 +231,6 @@
   .zchip b { display: block; font-size: 16px; font-weight: 800; }
   .zchip span { display: block; font-size: 11px; color: var(--grau); font-weight: 600; }
   .zchip span.warn, .zchip span.spaet { color: var(--achtung-text); }
-  .karte.erledigt { opacity: .65; }
   .tafel .wohin .heim { color: var(--text); font-size: 13px; }
   .tafel .wohin .heim.keine { color: var(--grau); }
   .meldungen { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
@@ -241,10 +241,18 @@
   .zchip span.ok { color: var(--gut); }
   .zchip[aria-pressed="true"] span.warn, .zchip[aria-pressed="true"] span.spaet { color: var(--auf-deins); }
   .zchip[aria-pressed="true"] span.ok { color: var(--auf-deins); }
-  .zu { width: 100%; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .zu .titel-zu { display: block; font-size: 16px; font-weight: 700; margin-bottom: 2px; }
-  .zu .zeit-kurz { font-size: 17px; font-weight: 800; }
-  .zu .mehr { color: var(--deins-text); font-weight: 700; font-size: 14px; white-space: nowrap; }
+  /* Hin- und Rückfahrt: Kopf zum Auf- und Zuklappen, höchstens eine ist offen */
+  .zu { width: 100%; border: 0; background: none; padding: 0; min-height: 44px; cursor: pointer; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .zu .titel-zu { display: block; font-size: 14px; font-weight: 600; color: var(--grau); margin-bottom: 1px; }
+  .zu .zeit-kurz { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+  .zu .pfeil-zu { flex: none; width: 10px; height: 10px; margin: 0 5px; border-right: 2.5px solid var(--grau); border-bottom: 2.5px solid var(--grau); transform: translateY(-3px) rotate(45deg); transition: transform .25s; }
+  .zu[aria-expanded="true"] .pfeil-zu { transform: translateY(3px) rotate(-135deg); }
+  .erledigt .zeit-kurz { color: var(--grau); }
+  .zu .weg { text-decoration: line-through; }
+  .neben { border: 0; background: none; padding: 8px 0 0; color: var(--grau); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .auf-inhalt { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--linie); }
+  .auf-inhalt .chips { margin-top: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); }
+  .auf-inhalt .formular { margin-top: 12px; }
   .lage { font-size: 13px; font-weight: 600; }
   .lage.warn, .lage.spaet { color: var(--achtung-text); }
   .lage.ok { color: var(--gut); }
@@ -273,8 +281,6 @@
   .zchip.ueberwacht::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--punkt); }
 
   .auswahl { margin-top: 10px; }
-  .gross-zeit { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .gross-zeit .pfeil { color: var(--grau); font-weight: 500; font-size: 20px; }
   .marken { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
   .chip { background: var(--chip); color: var(--grau); border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; }
   .chip.ueberwacht { background: var(--deins-flaeche); color: var(--deins-text); }
@@ -307,8 +313,8 @@
   .schiene::after { top: 10px; bottom: 0; background: var(--unten, transparent); }
   .schiene i { position: absolute; left: 2px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--karte); border: 3px solid var(--rand, var(--deins)); z-index: 1; }
   .schiene.ziel i { background: var(--rand, var(--deins)); }
-  .fahrt .schiene::before { height: 100%; background: var(--farbe); }
-  .fahrt .schiene::after { display: none; }
+  .schiene.fahrt::before { height: 100%; background: var(--farbe); }
+  .schiene.fahrt::after { display: none; }
   .halt-text { padding-bottom: 4px; min-width: 0; }
   .halt-text .ort { font-weight: 700; font-size: 15px; }
   .halt-text .unter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 3px; font-size: 13px; color: var(--grau); }
@@ -418,7 +424,9 @@
       <div class="zeile-kopf"><h2>Zeiten anpassen</h2><button class="link" id="a-schliessen" type="button">Schließen</button></div>
       <div id="a-wz"></div>
     </section>
+    <div class="reiter" role="group" aria-label="Tag" id="reiter"></div>
     <div class="tage" id="tage"></div>
+    <div class="kompakt" id="kompakt"></div>
     <div class="fuss"><button class="link" type="button" data-aendern="">Zeiten für andere Tage anpassen</button></div>
     <div class="fuss" id="kalender" hidden><a class="link">Fahrten im Kalender abonnieren</a></div>
     <footer class="fuss">
@@ -430,9 +438,6 @@
   </div></section>
   <section class="blatt" id="s-jetzt" aria-label="Jetzt"><div class="inhalt" id="jetzt">
     <div class="akzent" id="akzent" aria-live="polite"></div>
-    <div class="optionen" id="optionen"></div>
-    <div class="reiter" role="group" aria-label="Tag" id="reiter"></div>
-    <div class="kompakt" id="kompakt"></div>
   </div></section>
   <section class="blatt" id="s-statistik" aria-label="Statistik"><div class="inhalt" id="statistik"></div></section>
 </main>
@@ -455,8 +460,7 @@ const ICON = {     // Strich 2, Farbe über currentColor (grau)
 };
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let daten = null, tagIndex = null, schnell = 0, timer = null;
-let offen = new Set();   // aufgeklappte Nebenfahrten "datum:richtung", werden mitgeladen
-try { offen = new Set(JSON.parse(sessionStorage.getItem("zugbot-offen") || "[]")); } catch (e) {}
+let offen = new Set();   // Nebenfahrt, die ausführlich mitgeladen wird: "datum:richtung"
 const auswahl = {};      // "datum:richtung" -> Schlüssel der angezeigten Option
 
 function setzen(el, html) {      // nur neu zeichnen, wenn sich etwas geändert hat
@@ -512,8 +516,8 @@ function passen() {
     const karten = [...st.children], n = karten.length;
     st.style.height = "0px";
     const platz = blatt.clientHeight - document.getElementById("jetzt").offsetHeight;
-    stufe = n > 1 ? Math.max(30, Math.min(46, (platz - 170) / (n - 1))) : 46;
-    const h = Math.max(146, Math.min(240, platz - (n - 1) * stufe));
+    stufe = n > 1 ? Math.max(30, Math.min(46, (platz - 200) / (n - 1))) : 46;
+    const h = Math.max(146, Math.min(270, platz - (n - 1) * stufe));
     st.style.height = `${h + (n - 1) * stufe}px`;
     st.style.setProperty("--kh", `${h}px`);
     st.classList.toggle("flach", h < 180);
@@ -523,52 +527,36 @@ function passen() {
   if (document.getElementById("jetzt").offsetHeight > blatt.clientHeight + 1) blatt.classList.add("rollt");
 }
 
-/* Welche Fahrt auf "Jetzt" steht: die nächste oder laufende, oder die, die du
-   unten in den Zeilen antippst. Die Wahl gilt, bis sich die nächste Fahrt ändert. */
-const mitteWahl = {};
-function mitteRichtung(d, t) {
-  const w = mitteWahl[t.datum], heute = t === d.tage[0];
-  if (w && w.basis === (d.kopf.r || "") && t.fahrten.some(f => f.richtung === w.r)) return w.r;
-  if (heute) return d.kopf.r || "";
+/* Auf "Fahrplan" ist höchstens eine Fahrt aufgeklappt. Ohne eigene Wahl die nächste
+   oder laufende; die Wahl gilt, bis sich die nächste Fahrt ändert. */
+const aufgeklappt = {};      // Datum -> {r, basis}, r = "" heißt alle zu
+function offeneFahrt(t) {
+  const w = aufgeklappt[t.datum], basis = t === daten.tage[0] ? daten.kopf.r || "" : "morgen";
+  if (w && w.basis === basis) return w.r;
+  if (basis !== "morgen") return basis;
   return t.fahrten.length ? t.fahrten[0].richtung : "";
 }
-function mitteSetzen(datum, r) {
-  mitteWahl[datum] = {r, basis: daten.kopf.r || ""};
+function aufklappen(datum, r) {
   const t = daten.tage.find(x => x.datum === datum), f = t && t.fahrten.find(x => x.richtung === r);
-  if (f && f.zu && !f.rueck_offen) ladeFahrt(`${datum}:${r}`);
-  neuZeichnen();
+  if (!t) return;
+  aufgeklappt[datum] = {r, basis: t === daten.tage[0] ? daten.kopf.r || "" : "morgen"};
+  if (f && f.zu && !f.rueck_offen) { offen = new Set([`${datum}:${r}`]); planen(0); }   // Einzelheiten nachladen
 }
-function ladeFahrt(key) {        // Nebenfahrt ausführlich mitladen
-  offen.add(key);
-  try { sessionStorage.setItem("zugbot-offen", JSON.stringify([...offen])); } catch (e) {}
-  planen(0);
-}
-const leerKarte = (oben, gross, zeile) => `<div class="k-leer"><div class="oben">${esc(oben)}</div><div class="gross">${esc(gross)}</div>${
-  zeile ? `<div class="zeile">${esc(zeile)}</div>` : ""}</div>`;
+const leerKarte = (oben, gross, zeile, ziel) => `<${ziel ? `button type="button" data-fahrt="${esc(ziel)}"` : "div"} class="k-leer"><span class="oben">${esc(oben)}</span><span class="gross">${esc(gross)}</span>${
+  zeile ? `<span class="zeile">${esc(zeile)}</span>` : ""}</${ziel ? "button" : "div"}>`;
 
+/* "Jetzt": nur Countdown und Karten der nächsten Fahrt, egal welcher Tag auf "Fahrplan"
+   gewählt ist. Ist heute alles erledigt, stehen dort schon die Karten für morgen. */
+function jetztFahrt(d) {
+  if (d.kopf.r) return d.kopf;
+  const t = d.tage[1], f = t && t.fahrten[0];
+  const o = f && (f.optionen || []).find(x => x.gewaehlt);
+  return o ? {...o, datum: t.datum, r: f.richtung, morgen: true} : d.kopf;
+}
 function jetztSeite(d) {
-  const t = d.tage[tagIndex], r = mitteRichtung(d, t), f = t.fahrten.find(x => x.richtung === r);
-  const el = document.getElementById("akzent"), wahl = document.getElementById("optionen");
-  // Gerade eine Zeit eintippen: nicht unter den Fingern neu zeichnen
-  if (!(document.activeElement && document.activeElement.matches("#akzent input"))) {
-    let chips = "", html;
-    if (t.frei) html = leerKarte(t.name, "frei", t.grund);
-    else if (t.fehlt) html = leerKarte(t.name, "Noch kein Plan", t.fehlt);
-    else if (!f) html = leerKarte(t.name, d.kopf.leer || "Keine Fahrt", d.kopf.zeile);
-    else if (f.rueck_offen) html = rueckOffenKarte(f, t.datum);
-    else if (f.zu) html = leerKarte(f.titel, "lädt …", "");
-    else if (!f.optionen.length) html = leerKarte(f.titel, "Keine Verbindung", f.fehlt);
-    else {
-      const o = gezeigt(f, t.datum), plan = o.gewaehlt && d.kopf.r === r && t === d.tage[0];
-      // Deine Fahrt mit Ausweichzügen kommt aus kopf, jede andere aus der gezeigten Option
-      const k = plan ? d.kopf : {...o, datum: t.datum, r, alternativen: []};
-      html = kopfHtml(k);
-      if (!(k.alternativen || []).some(a => a.art === "wahl")) chips = chipsHtml(f, o, t.datum);
-    }
-    setzen(el, html);
-    setzen(wahl, chips);
-  }
-  setzen(document.getElementById("kompakt"), kompaktHtml(d, t, r));
+  const k = jetztFahrt(d);
+  setzen(document.getElementById("akzent"), k.leer ?
+    leerKarte(d.tage[0].name, k.leer, k.zeile, k.r ? `${k.datum}:${k.r}` : "") : kopfHtml(k));
   passen();
 }
 
@@ -587,24 +575,15 @@ function nehmenHtml(f, o, datum) {
     data-datum="${esc(datum)}" data-richtung="${esc(f.richtung)}">Diese nehmen</button></div>`;
 }
 
-/* Zeilen unter dem Umschalter: die andere Fahrt des Tages, "nicht gefahren", Meldungen */
+/* Kurzangabe im Kopf einer Fahrt */
 function kurz(f, datum) {
   if (f.kurz) return f.kurz;
   const o = f.optionen.length ? gezeigt(f, datum) : null;
   return o ? {ab: o.ab, an: o.an, vorbei: o.vorbei, lage: o.lage, lage_art: o.lage_art} : {text: "keine Verbindung"};
 }
-function kompaktHtml(d, t, r) {
-  const zeilen = t.fahrten.filter(f => f.richtung !== r).map(f => {
-    const k = kurz(f, t.datum), s = t === d.tage[0] && (d.gefahren_heute || []).find(x => x.richtung === f.richtung);
-    const key = `${esc(t.datum)}:${esc(f.richtung)}`;
-    if (k.vorbei) return `<div class="kz"><button type="button" class="haupt" data-fahrt="${key}"><span class="${s && !s.gefahren ? "weg" : ""}">${esc(f.titel)} angekommen ${esc(k.an)}</span></button>
-      ${s ? `<button type="button" class="neben" data-gefahren="${s.gefahren ? "nein" : "ja"}" data-datum="${esc(t.datum)}" data-richtung="${esc(f.richtung)}">${s.gefahren ? "nicht gefahren" : "doch gefahren"}</button>` : ""}</div>`;
-    return `<div class="kz"><button type="button" class="haupt" data-mitte="${key}">${esc(f.titel)} ${k.text ? `<span class="klein">${esc(k.text)}</span>` : `${esc(k.ab)} → ${esc(k.an)}`}${
-      k.lage ? ` <span class="lage ${esc(k.lage_art)}">${esc(k.lage)}</span>` : ""}</button><span class="pf" aria-hidden="true"></span></div>`;
-  });
+function meldungenZeile(d) {
   const n = (d.meldungen || []).length;
-  if (n) zeilen.push(`<div class="kz"><button type="button" class="haupt" data-meldungen aria-haspopup="dialog">Meldungen heute · ${n}</button><span class="pf" aria-hidden="true"></span></div>`);
-  return zeilen.join("");
+  return n ? `<div class="kz"><button type="button" class="haupt" data-meldungen aria-haspopup="dialog">Meldungen heute · ${n}</button><span class="pf" aria-hidden="true"></span></div>` : "";
 }
 
 function kopfHtml(k) {
@@ -618,7 +597,8 @@ function kopfHtml(k) {
     unter = `<div class="k-unter"><b>${esc(s.titel)}</b> · ${esc(s.text)}</div>`;
   } else {
     const m = k.ab_iso ? min(k.ab_iso) : NaN;
-    gross = k.los === "angekommen" ? "Angekommen" : m > 0 && m < 180 ? `Los in ${dauer(m)}` : m <= 0 ? "Jetzt los" : `Los um ${k.ab}`;
+    if (k.morgen) gross = `Morgen um ${k.ab}`;
+    else gross = k.los === "angekommen" ? "Angekommen" : m > 0 && m < 180 ? `Los in ${dauer(m)}` : m <= 0 ? "Jetzt los" : `Los um ${k.ab}`;
   }
   const ziel = k.zu_hause ? `zu Hause ${k.an}` : `an ${k.an}${k.ziel_kurz ? " · " + k.ziel_kurz : ""}`;
   const karten = stapelKarten(k), n = karten.length, fahrt = stapelSchluessel(k, karten);
@@ -666,8 +646,8 @@ function altHtml(k) {
 function stapelTipp(i) {
   const karten = [...document.querySelectorAll("#akzent [data-stapel]")], n = karten.length;
   if (stapelRang(i, n, stapelVorn.i) === 0) {
-    const t = daten.tage[tagIndex];
-    zurFahrt(`${t.datum}:${mitteRichtung(daten, t)}`);
+    const k = jetztFahrt(daten);
+    zurFahrt(`${k.datum}:${k.r}`);
     return;
   }
   stapelVorn.i = i;
@@ -693,7 +673,7 @@ function strahl(o, datum, richtung) {
       (o.stadt.fahrten.length > 1 || o.stadt.fahrten.some(f => f.waehlbar)) ? stadtBox(o.stadt, datum, richtung) : "";
     html += `<div class="zeit">${zeit}</div><div class="schiene ${h.ziel ? "ziel" : ""}" style="${stil}"><i></i></div>
       <div class="halt-text"><div class="ort">${esc(h.ort)}</div>${unter ? `<div class="unter">${unter}</div>` : ""}${st}</div>`;
-    if (nach) html += `<div></div><div class="schiene" style="--farbe:${farbe(nach)}"></div>
+    if (nach) html += `<div></div><div class="schiene fahrt" style="--farbe:${farbe(nach)}"></div>
       <div class="fahrt-text"><b>${esc(nach.linie)}</b>${nach.richtung ? ` Richtung ${esc(nach.richtung)}` : ""}<br>
         ${nach.status_art === "plan" ? "" : `<span class="${nach.status_art}">${esc(nach.status)}</span> · `}${esc(nach.fahrzeit)}</div>`;
   });
@@ -733,14 +713,6 @@ function gezeigt(f, datum) {
   let o = liste.find(x => x.schluessel === auswahl[key]);
   if (!o) o = liste.find(x => x.wird_gewaehlt) || liste.find(x => x.gewaehlt) || liste[0];
   return o;
-}
-
-function zugeklappt(f, datum) {
-  const k = f.kurz;
-  return `<section class="karte ${k.vorbei ? "erledigt" : ""}" id="fahrt-${esc(datum)}-${esc(f.richtung)}"><button type="button" class="zu" data-${f.rueck_offen ? "mitte" : "auf"}="${esc(datum)}:${esc(f.richtung)}" aria-expanded="false">
-    <span><span class="titel-zu">${esc(f.titel)}</span><span class="zeit-kurz">${k.text ? esc(k.text) : k.vorbei ? `angekommen ${esc(k.an)}` : `${esc(k.ab)} → ${esc(k.an)}`}</span>
-      ${k.lage && !k.vorbei ? ` <span class="lage ${esc(k.lage_art)}">${esc(k.lage)}</span>` : ""}</span>
-    <span class="mehr">${f.rueck_offen ? "Eintragen" : "Details"}</span></button></section>`;
 }
 
 const TAFEL_ZEILEN = 4;   // mehr erst auf Wunsch
@@ -789,16 +761,29 @@ function rueckOffenKarte(f, datum) {
         `<button type="button" data-rzeit="${esc(v.zeit)}" data-datum="${esc(datum)}" aria-pressed="${v.zeit === wert}">${esc(v.text)}</button>`).join("")}</div>` : ""}
       <div class="knoepfe"><button class="knopf primaer" type="button" data-rberechnen="${esc(datum)}">Berechnen</button></div>
     </div>`;
-  return `<section class="karte"><h2>Rückfahrt</h2>${inhalt}</section>`;
+  return inhalt;
 }
 function rueckZeitZeile(f, datum) {
   return f.rueck_zeit ? `<div class="klein rzeile">${esc(f.rueck_zeit)} ·
     <button class="link" type="button" data-rloeschen="${esc(datum)}">Zeit löschen</button></div>` : "";
 }
 
-function fahrtKarte(f, datum) {
-  if (f.zu || f.rueck_offen) return zugeklappt(f, datum);      // Zeit eintragen: auf "Jetzt"
-  if (!f.optionen.length) return `<section class="karte"><h2>${esc(f.titel)}</h2>${rueckZeitZeile(f, datum)}<div class="stoerung" style="margin-top:10px">${esc(f.fehlt)}</div></section>`;
+/* Eine Fahrt: Kopf immer sichtbar, Antippen klappt auf oder zu */
+function fahrtKarte(f, t) {
+  const datum = t.datum, key = `${datum}:${f.richtung}`, auf = offeneFahrt(t) === f.richtung, k = kurz(f, datum);
+  const s = t === daten.tage[0] && k.vorbei && (daten.gefahren_heute || []).find(x => x.richtung === f.richtung);
+  const laedt = auf && f.zu && !f.rueck_offen;
+  return `<section class="karte ${k.vorbei ? "erledigt" : ""}" id="fahrt-${esc(datum)}-${esc(f.richtung)}">
+    <button type="button" class="zu" data-klappen="${esc(key)}" aria-expanded="${auf}">
+      <span><span class="titel-zu">${esc(f.titel)}${k.lage && !k.vorbei ? ` · <span class="lage ${esc(k.lage_art)}">${esc(k.lage)}</span>` : ""}</span>
+        <span class="zeit-kurz ${s && !s.gefahren ? "weg" : ""}">${k.text ? esc(k.text) : k.vorbei ? `angekommen ${esc(k.an)}` : `${esc(k.ab)} → ${esc(k.an)}`}</span></span>
+      <span class="pfeil-zu" aria-hidden="true"></span></button>
+    ${s ? `<button type="button" class="neben" data-gefahren="${s.gefahren ? "nein" : "ja"}" data-datum="${esc(datum)}" data-richtung="${esc(f.richtung)}">${s.gefahren ? "nicht gefahren" : "doch gefahren"}</button>` : ""}
+    ${!auf ? "" : `<div class="auf-inhalt">${laedt ? `<div class="klein">lädt …</div>` : fahrtInhalt(f, datum)}</div>`}</section>`;
+}
+function fahrtInhalt(f, datum) {
+  if (f.rueck_offen) return rueckOffenKarte(f, datum);
+  if (!f.optionen.length) return `${rueckZeitZeile(f, datum)}<div class="stoerung" style="margin-top:10px">${esc(f.fehlt)}</div>`;
   const o = gezeigt(f, datum), key = `${datum}:${f.richtung}`;
   const marken = [o.gewaehlt ? `<span class="chip ueberwacht">Wird überwacht</span>` : "",
                   o.wird_gewaehlt ? `<span class="chip ueberwacht">Wird übernommen …</span>` : "",
@@ -806,19 +791,15 @@ function fahrtKarte(f, datum) {
                   o.lage && o.lage_art !== "ok" ? `<span class="chip warn">${esc(o.lage)}</span>` : "",
                   o.hinweis ? `<span class="chip warn">${esc(o.hinweis)}</span>` : ""].join("");
   const mini = o.segmente.map((s, i) => `<span class="${s.verspaetet ? "spaet" : o.abschnitte[i].steig ? "tram" : ""}" style="flex:${s.anteil}"></span>`).join("");
-  const zuKnopf = f.aufklappbar ? `<button type="button" class="link" data-zu="${esc(key)}">Einklappen</button>` : "";
-  return `<section class="karte" id="fahrt-${esc(datum)}-${esc(f.richtung)}"><div class="zeile-kopf"><h2>${esc(f.titel)}</h2>${zuKnopf}</div>
-    ${rueckZeitZeile(f, datum)}
+  return `${chipsHtml(f, o, datum)}${rueckZeitZeile(f, datum)}
     <div class="auswahl" data-key="${esc(key)}">
-      <div class="gross-zeit">${esc(o.ab)}<span class="pfeil">→</span>${esc(o.an)}</div>
       <div class="klein">${esc(o.meta)}</div>
       ${marken ? `<div class="marken">${marken}</div>` : ""}
       ${o.abschnitte.every(a => a.status_art === "plan") ? `<div class="klein">Zeiten laut Fahrplan, Echtzeit ab 90 min vor der Abfahrt</div>` : ""}
       <div class="mini-balken" aria-hidden="true">${mini}</div>
       ${strahl(o, datum, f.richtung)}
-      ${nehmenHtml(f, o, datum)}
     </div>${tafelHtml(f.tafel, datum, f.richtung) || (f.tafel_ladbar ?
-      `<div class="tafel"><button type="button" class="link" data-tafel="${esc(key)}">Andere Züge anzeigen</button></div>` : "")}</section>`;
+      `<div class="tafel"><button type="button" class="link" data-tafel="${esc(key)}">Andere Züge anzeigen</button></div>` : "")}`;
 }
 
 function tagHtml(t) {
@@ -840,9 +821,7 @@ function tagHtml(t) {
         ${(t.warnungen || []).map(w => `<li>${ICON.warn}<span>${esc(w)}</span></li>`).join("")}
       </ul></section>`;
   }
-  // oben die Fahrt, die auch auf "Jetzt" steht, erledigte nach unten
-  const r = mitteRichtung(daten, t), rang = f => f.richtung === r ? 0 : kurz(f, t.datum).vorbei ? 2 : 1;
-  return `<div class="tag">${[...t.fahrten].sort((a, b) => rang(a) - rang(b)).map(f => fahrtKarte(f, t.datum)).join("")}${info}</div>`;
+  return `<div class="tag">${t.fahrten.map(f => fahrtKarte(f, t)).join("")}${info}</div>`;
 }
 
 function tage(d) {
@@ -850,7 +829,9 @@ function tage(d) {
   setzen(document.getElementById("reiter"), d.tage.map((t, i) =>
     `<button type="button" id="reiter-${i}" aria-selected="${i === tagIndex}" aria-pressed="${i === tagIndex}" data-reiter="${i}">
       ${esc(t.name)}<small>${esc(t.titel.split(",")[0])}</small></button>`).join(""));
-  setzen(document.getElementById("tage"), tagHtml(d.tage[tagIndex]));
+  // Gerade eine Zeit eintippen: nicht unter den Fingern neu zeichnen
+  if (!(document.activeElement && document.activeElement.matches("#tage input"))) setzen(document.getElementById("tage"), tagHtml(d.tage[tagIndex]));
+  setzen(document.getElementById("kompakt"), meldungenZeile(d));
   jetztSeite(d);
 }
 
@@ -888,6 +869,7 @@ function statistikSeite(d) {
   blatt.classList.toggle("rollt", el.offsetHeight > blatt.clientHeight + 1);
 }
 function neuZeichnen(fokus) {
+  if (document.activeElement && document.activeElement.matches("#tage input")) document.activeElement.blur();
   tage(daten);
   if (fokus) { const el = document.querySelector(fokus); if (el) el.focus(); }
 }
@@ -1155,8 +1137,6 @@ document.addEventListener("click", async ev => {
   }
   const se = ev.target.closest("[data-seite]");
   if (se) { zurSeite(+se.dataset.seite); return; }
-  const mi = ev.target.closest("[data-mitte]");
-  if (mi && daten) { mitteSetzen(...mi.dataset.mitte.split(":")); zurSeite(1); return; }
   const fa = ev.target.closest("[data-fahrt]");
   if (fa && daten) { zurFahrt(fa.dataset.fahrt); return; }
   if (ev.target.closest("[data-meldungen]")) { document.getElementById("meldungen").showModal(); return; }
@@ -1192,13 +1172,12 @@ document.addEventListener("click", async ev => {
     neuZeichnen();
     return;
   }
-  const auf = ev.target.closest("[data-auf]"), zu = ev.target.closest("[data-zu]");
-  if (auf || zu) {
-    const key = (auf || zu).dataset[auf ? "auf" : "zu"];
-    if (auf) { offen.add(auf.dataset.auf); auf.querySelector(".mehr").textContent = "lädt …"; }
-    else offen.delete(zu.dataset.zu);
-    try { sessionStorage.setItem("zugbot-offen", JSON.stringify([...offen])); } catch (e) {}
-    planen(0);
+  const kl = ev.target.closest("[data-klappen]");
+  if (kl) {
+    const [datum, richtung] = kl.dataset.klappen.split(":"), zu = kl.getAttribute("aria-expanded") === "true";
+    aufklappen(datum, zu ? "" : richtung);
+    neuZeichnen(`[data-klappen="${kl.dataset.klappen}"]`);
+    if (!zu) zeigeFahrt(datum, richtung, true);      // die andere klappt zu, sonst rutscht diese aus dem Bild
     return;
   }
   const tf = ev.target.closest("[data-tafel]");
@@ -1236,6 +1215,7 @@ document.addEventListener("click", async ev => {
     const zeit = loeschen ? "" : (document.getElementById(`rz-${datum}`) || {}).value || "";
     if (!loeschen && !zeit) { meldungBei(rb, "Bitte erst eine Uhrzeit eintragen."); return; }
     const vorher = rb.textContent;
+    if (document.activeElement && document.activeElement.matches("#tage input")) document.activeElement.blur();   // Safari lässt den Fokus im Feld
     rb.disabled = true; rb.textContent = loeschen ? "Wird gelöscht …" : "Wird berechnet …";
     try {
       await senden("api/anpassen", {datum, nur_rueck: true, rueck_ab: zeit});
@@ -1261,12 +1241,19 @@ document.addEventListener("click", async ev => {
 });
 /* Zur ausführlichen Fahrt auf der Seite "Fahrplan" */
 function zurFahrt(key) {
-  const [datum, richtung] = key.split(":");
-  const t = daten.tage.find(x => x.datum === datum), f = t && t.fahrten.find(x => x.richtung === richtung);
-  if (f && f.zu && !f.rueck_offen) ladeFahrt(key);
-  const el = document.getElementById(`fahrt-${datum}-${richtung}`), blatt = document.getElementById("s-plan");
-  if (el) blatt.scrollTo({top: el.offsetTop - blatt.offsetTop, behavior: "instant"});
+  const [datum, richtung] = key.split(":"), i = daten.tage.findIndex(x => x.datum === datum);
+  if (i >= 0) tagIndex = i;
+  aufklappen(datum, richtung);
+  neuZeichnen();
+  zeigeFahrt(datum, richtung, false);
   zurSeite(0);
+}
+/* Karte an den oberen Rand holen, aber nur, wenn ihr Kopf nicht zu sehen ist */
+function zeigeFahrt(datum, richtung, sanft) {
+  const el = document.getElementById(`fahrt-${datum}-${richtung}`), blatt = document.getElementById("s-plan");
+  if (!el) return;
+  const oben = el.getBoundingClientRect().top - blatt.getBoundingClientRect().top;
+  if (oben < 0 || oben > blatt.clientHeight * .6) blatt.scrollTo({top: blatt.scrollTop + oben - 14, behavior: sanft && !ruhig() ? "smooth" : "instant"});
 }
 function meldungBei(el, text, art) {
   const m = document.createElement("span");

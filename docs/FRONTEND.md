@@ -114,7 +114,9 @@ neu zeichnen.
   Bildschirm: `passen()` gibt dem Kartenstapel die Höhe, die übrig bleibt. Reicht
   selbst das nicht (sehr kleiner Bildschirm bei Ausfall mit vielen Zügen), darf die
   Seite zur Sicherheit scrollen, statt etwas abzuschneiden.
-- 20px Rand, 8px Lücke: Die Nachbarseite schaut 12px hervor. Unten Seitenpunkte.
+- Jede Seite füllt den Bildschirm ganz, die Nachbarseite ist nicht zu sehen. Der Rand
+  (18px) liegt in der Seite, damit Schatten nicht abgeschnitten werden. Unten Seitenpunkte.
+- „Jetzt“ ist senkrecht zentriert, damit die Karten nah am Daumen liegen.
 - Dazu `env(safe-area-inset-*)` für die iPhone-Notch und `100dvh` wegen Safaris
   Adressleiste.
 - **Ab 880px** stehen alle drei Seiten nebeneinander, ohne Wischen und Punkte.
@@ -129,16 +131,17 @@ neu zeichnen.
 Kopf: [Logo] Freitag, 18. Dezember      ● Live · geprüft 15:13   (auf allen Seiten)
 
  FAHRPLAN (scrollt)        JETZT (Start)                STATISTIK
-┌ Zeiten anpassen ┐       Los in 1 h 6 min  zu Hause…  ┌ Zeit unterwegs ───┐
-│ (nur wenn offen)│       ┌ STAPEL ────────────────┐   │ 15 h 15 diese Wo. │
-┌ Rückfahrt ──────┐       │ [RB 82] (+3)  Schritt 1│   │ heute · Semester  │
-│ 16:08 → 17:22   │       │ 16:08         GLEIS 1  │   │ ▅ ▇ ▆ ▅ ▃  Mo–Fr  │
-│ Zeitstrahl      │       └ RE 50 … (dahinter) ────┘   │ im Zug / Warten   │
-│ Abfahrten …     │       [16:08][17:06][17:30] Chips  ┌ Pünktlichkeit ────┐
-┌ Hinfahrt (zu) ──┐       [ Heute | Morgen ]           ┌ Kilometer ────────┐
-┌ Stundenplan ────┐       ┌ Hinfahrt angekommen 08:51 nicht gefahren ┐
- Links, Quellen           └ Meldungen heute · 6                    > ┘
-                                 ●  ▬  ●
+┌ Zeiten anpassen ┐                                    ┌ Zeit unterwegs ───┐
+│ (nur wenn offen)│                                    │ 15 h 15 diese Wo. │
+[ Heute | Morgen ]        Los in 1 h 6 min  zu Hause…  │ heute · Semester  │
+┌ Hinfahrt      v ┐       ┌ STAPEL ────────────────┐   │ ▅ ▇ ▆ ▅ ▃  Mo–Fr  │
+┌ Rückfahrt     ^ ┐       │ [RB 82] (+3)  Schritt 1│   │ im Zug / Warten   │
+│ Zeit-Chips      │       │ 16:08         GLEIS 1  │   ┌ Pünktlichkeit ────┐
+│ Zeitstrahl      │       └ RE 50 … (dahinter) ────┘   ┌ Kilometer ────────┐
+│ Abfahrten …     │       (gelbe Box nur bei Ausfall
+┌ Stundenplan ────┐        oder verpasstem Anschluss)
+┌ Meldungen · 6 > ┐
+ Links, Quellen                  ●  ▬  ●
 ```
 
 ### 4.1 Kopf (`.kopf`)
@@ -158,8 +161,8 @@ Das Wichtigste auf einen Blick. Sie wird alle 20 s lokal neu gezeichnet, damit
 der Countdown stimmt, ohne den Pi zu fragen. Id und Klasse heißen aus
 historischen Gründen weiter `akzent`. Gezeichnet wird sie von `jetztSeite`.
 
-Welche Fahrt dort steht, legt `mitteRichtung` fest: die nächste oder laufende,
-morgen die Hinfahrt, oder die, die man unten in den Zeilen antippt (`mitteWahl`).
+Dort steht immer die nächste oder laufende Fahrt (`jetztFahrt`), egal welcher Tag auf
+„Fahrplan“ gewählt ist. Ist heute alles erledigt, sind es die Karten für morgen.
 
 **Kopfzeile:** links groß „Los in 23 min“, „Jetzt los“ oder „Los um 16:20“
 (ab 3 h vorher), rechts klein „an 08:12 · Lichtwiese“ bzw. „zu Hause 17:48“.
@@ -174,7 +177,7 @@ morgen die Hinfahrt, oder die, die man unten in den Zeilen antippt (`mitteWahl`)
 - Gelbe Marken: „+4“ bzw. „fällt aus“ an der verspäteten Karte, „knapp“ an
   der Karte, die man nach einem knappen Umstieg erreichen muss.
 - Die Karten liegen absolut übereinander: jede weitere 30–46px tiefer und 5 %
-  kleiner, je nach Platz 146–240px hoch (`passen`), Radius 24px.
+  kleiner, je nach Platz 146–270px hoch (`passen`), Radius 24px.
 - **Antippen** (`data-stapel`, `stapelTipp`): die vordere Karte springt zur
   Fahrtkarte (`zurFahrt`), eine hintere gleitet nach vorn (0,45 s, bei
   `prefers-reduced-motion` sofort). Dafür wird nur `transform` an den
@@ -202,17 +205,11 @@ Welchen Zug nimmst du?“) und je Möglichkeit einer Zeile mit Zug, Ankunft,
 „zu spät“ (Warnung-Schrift) und „Nehme ich“. Die Möglichkeit, die gerade im
 Plan steht, trägt statt des Knopfs den Chip „im Plan“.
 
-**Zeit-Chips** (`#optionen`, `chipsHtml`): eine Option je Abfahrt. Antippen zeigt
-sie nur im Stapel und auf „Fahrplan“; erst **„Diese nehmen“** ändert den Plan. Bei
-Ausfall stehen statt der Chips die Ersatzzüge (siehe oben).
-
-**Zeilen** (`#kompakt`, `kompaktHtml`): die andere Fahrt des Tages (antippen holt
-sie nach oben), „Hinfahrt angekommen 08:51“ mit „nicht gefahren“ bzw. „doch
-gefahren“ (nur am selben Tag) und „Meldungen heute · 6“.
+Bei einer offenen Rückfahrt steht hier nur „Rückfahrt noch offen“; antippen öffnet das
+Formular auf „Fahrplan“. Sonst gehört auf diese Seite bewusst nichts.
 
 ### 4.4 Reiter Heute/Morgen (`#reiter`)
-- Eine Leiste in Chip-Farbe auf „Jetzt“, unter Stapel und Chips. Sie gilt auch
-  für „Fahrplan“.
+- Eine Leiste in Chip-Farbe oben auf „Fahrplan“. „Jetzt“ hängt nicht daran.
 - Der aktive Reiter ist orange mit dunkler Schrift. Unter dem Namen steht
   klein der Wochentag.
 - Läuft heute gerade eine Fahrt oder steht sie in den nächsten 3 h an, springt
@@ -231,18 +228,17 @@ gefahren“ (nur am selben Tag) und „Meldungen heute · 6“.
   „Trotzdem hin? Zeiten anpassen“.
 - **Noch kein Plan:** ein Satz.
 
-**Fahrtkarten**, je Richtung (Hin, Rück). Es gibt vier Formen:
+**Fahrtkarten**, je Richtung (Hin, Rück), immer in dieser Reihenfolge. Der Kopf
+(Titel, Lage, Zeiten, Pfeil) bleibt stehen, Antippen klappt auf oder zu. **Höchstens
+eine ist offen** (`offeneFahrt`, `aufklappen`), ohne eigene Wahl die nächste Fahrt.
+Nach der Ankunft steht unter dem Kopf „nicht gefahren“ bzw. „doch gefahren“
+(nur am selben Tag).
 
-1. **Zugeklappt** (`zugeklappt`): eine Zeile als Knopf mit Titel,
-   „16:20 → 17:48“, Lage (zum Beispiel „+3 min“ in Warnung-Schrift) und rechts
-   „Details“. Erledigte Fahrten werden blass (`.erledigt`) und rutschen nach
-   unten.
-   - **Warum:** Nur die *Hauptfahrt* (die nächste anstehende) kommt mit allen
-     Daten. Die andere lädt erst beim Aufklappen, über `?offen=` in
-     `api/status`. Das hält die Antwort klein und schnell auf dem Pi.
-2. **Ausführlich** (`fahrtKarte`):
-   - Gezeigt wird die Option, deren Chip auf „Jetzt“ gewählt ist. Chips und
-     Wischen gibt es hier nicht mehr: Wischen wechselt nur noch die Seite.
+1. **Nebenfahrt:** Nur die Hauptfahrt kommt mit allen Daten. Die andere lädt beim
+   Aufklappen, über `?offen=` in `api/status`. Das hält die Antwort klein.
+2. **Aufgeklappt** (`fahrtInhalt`):
+   - **Zeit-Chips** (`chipsHtml`): eine Option je Abfahrt. Antippen zeigt sie nur,
+     erst „Diese nehmen“ ändert den Plan.
    - **Meta:** „1 h 35 min · 2 Umstiege“.
    - **Marken:** „Wird überwacht“ (Orange-Fläche), „Wird übernommen …“,
      „Empfohlen“ (grün), Warnungen (gelb).
@@ -253,8 +249,7 @@ gefahren“ (nur am selben Tag) und „Meldungen heute · 6“.
      überwachte ist.
    - **Abfahrtstafel** (Abschnitt 4.7), oder der Link
      „Andere Züge anzeigen“.
-   - Ist die Fahrt Nebenfahrt, steht oben rechts „Einklappen“.
-3. **Rückfahrt noch offen** (`rueckOffenKarte`), das Formular steht auf „Jetzt“:
+3. **Rückfahrt noch offen** (`rueckOffenKarte`):
    - Text: „Noch keine Zeit eingetragen. Sobald du sie einträgst …“.
    - Zeitfeld „Zurück ab“, Schnellwahl-Chips (Vorlesungsende plus Weg, dann
      halbstündlich) und Knopf „Berechnen“.
@@ -347,8 +342,8 @@ Er öffnet sich ganz oben auf „Fahrplan“ über „ändern“, „Trotzdem hi
   gezeichnet.
 
 ### 4.10 Meldungen (`#meldungen`)
-- Ein `<dialog>` über der Seite, geöffnet über die Zeile „Meldungen heute · 3“.
-  So muss „Jetzt“ nicht scrollen.
+- Ein `<dialog>` über der Seite, geöffnet über die Zeile „Meldungen heute · 3“
+  (`#kompakt`) unten auf „Fahrplan“.
 - Darin die Pushs von heute mit Uhrzeit, fettem Titel und grauem Text.
   Wichtige Titel stehen in Warnung-Schrift.
 
@@ -386,12 +381,11 @@ Er öffnet sich ganz oben auf „Fahrplan“ über „ändern“, „Trotzdem hi
 - **`setzen(el, html)`** zeichnet ein Element nur neu, wenn sich das HTML
   geändert hat. Sonst gingen Fokus und Scroll-Position verloren.
   Neuzeichnen = `innerHTML` des ganzen Tages.
-- **Gemerkt in `sessionStorage`:** gewählter Reiter, aufgeklappte
-  Nebenfahrten (`zugbot-offen`) und die Reload-Sperre (`zugbot-neu`).
+- **Gemerkt in `sessionStorage`:** gewählter Reiter und die Reload-Sperre (`zugbot-neu`).
 - **Lokaler UI-Zustand** (geht beim Neuladen der Seite verloren):
   - `seite`: welche der drei Seiten vorn ist.
   - `auswahl`: welche Option angezeigt wird.
-  - `mitteWahl`: welche Fahrt auf „Jetzt“ steht.
+  - `aufgeklappt`: welche Fahrt je Tag offen ist.
   - `statTag`: angetippter Balken.
   - `tramWahl`: angetippte Tram.
   - `tafelMehr`: aufgeklappte Tafel.
@@ -489,21 +483,21 @@ setzt sie nur zusammen. Muss ein Text anders lauten, ändert man ihn besser in
 ## 7. Anker, an denen JS hängt (nicht still umbenennen)
 
 - **IDs:** `datum`, `live`, `modus`, `stoerung`, `ziehen`, `akzent`,
-  `pager`, `s-plan`, `s-jetzt`, `s-statistik`, `jetzt`, `optionen`, `kompakt`,
+  `pager`, `s-plan`, `s-jetzt`, `s-statistik`, `jetzt`, `kompakt`,
   `statistik`, `punkte`, `reiter`, `reiter-N`, `tage`, `anpassen`, `a-schliessen`, `a-wz`,
   `a-meldung`, `a-speichern`, `a-zurueck`, `meldungen`, `m-zu`,
   `m-liste`, `stand`, `fahrt-<datum>-<richtung>`, `rz-<datum>`,
   `wz-hin`, `wz-rueck`.
 - **Klick-Attribute:**
   - Fahrten: `data-zeigen` + `data-key`, `data-reiter`, `data-aendern`,
-    `data-auf`, `data-zu`, `data-waehlen`.
+    `data-klappen`, `data-waehlen`.
   - Trams und Tafel: `data-tram`, `data-trams`, `data-tafel`,
     `data-tafelmehr`.
   - Zug nehmen: `data-zug` (mit `data-linie`, `data-datum`,
     `data-richtung`, `data-knopf`).
   - Offene Rückfahrt: `data-rzeit`, `data-rberechnen`, `data-rloeschen`,
     `data-rentwurf`.
-  - Seiten: `data-seite`, `data-mitte` (Fahrt nach „Jetzt“ holen), `data-fahrt`
+  - Seiten: `data-seite`, `data-fahrt`
     (zur Fahrt auf „Fahrplan“), `data-meldungen`, `data-gefahren`, `data-balken`.
   - Kopfkarte: `data-stapel` (Stapelkarten, Index in `kopf.stapel` nach dem Wegfiltern).
   - Assistent: `data-wz-tag`, `data-wz-geh`, `data-wz-weiter`,
@@ -567,6 +561,9 @@ Situation des Nutzers.
 17. **Drei Seiten statt Scrollen und Statistik** (18.12.): Das Wichtigste passt
     ohne Scrollen auf einen Bildschirm, Details liegen links, die Statistik
     rechts. Deshalb blättert Wischen keine Optionen mehr.
+18. **„Jetzt“ nur noch mit Countdown und Karten** (18.12.): Chips, Reiter und
+    Meldungen stehen auf „Fahrplan“, dort ist höchstens eine Fahrt aufgeklappt. Die
+    Nachbarseiten schauen nicht mehr hervor.
 
 **Durchgehende Leitlinien, die sich bewährt haben:**
 - Auf dem Handy zählt die **nächste Handlung**, nicht die Vollständigkeit.
