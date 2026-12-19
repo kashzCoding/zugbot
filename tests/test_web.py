@@ -1,6 +1,7 @@
 """Das Dashboard ist öffentlich (Tailscale Funnel) und nur durch den Schlüssel geschützt,
 auch die beiden POST-Endpunkte zum Wählen und Anpassen."""
 
+import re
 import json
 import threading
 import urllib.error
@@ -178,3 +179,14 @@ def test_seite_mit_version_und_etag(basis):
     with pytest.raises(urllib.error.HTTPError) as fehler:
         urllib.request.urlopen(anfrage)
     assert fehler.value.code == 304
+
+
+def test_seitenwurzel_faengt_keine_klicks_ab():
+    """Die Klickbehandlung sucht mit closest("[data-…]") nach oben. Trägt <html> oder <body>
+    selbst so ein Attribut, landet jeder Tipp dort und kein Knopf geht mehr (19.12.2026)."""
+    seite = (web.STATIC / "index.html").read_text(encoding="utf-8")
+    klicks = set(re.findall(r'\bz\("([a-z]+)"\)', seite))
+    wurzel = set(re.findall(r'document\.(?:documentElement|body)\.dataset\.(\w+)', seite))
+    wurzel |= set(re.findall(r"data-([a-z-]+)", " ".join(re.findall(r"<(?:html|body|main)\b[^>]*>", seite))))
+    assert {"seite", "mehr", "aendern"} <= klicks and "vorn" in wurzel
+    assert not klicks & wurzel

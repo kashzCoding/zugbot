@@ -300,8 +300,8 @@
   html.app { --kante: #cf2a2b; }
   html.app, html.app body { background: var(--kante); }
   html.app .pager { background: var(--schwarz); }
-  html.app:has(#s-jetzt.knapp):not([data-seite="0"]) { --kante: #b8142a; }
-  html.app[data-seite="2"], html.app:has(dialog[open]) { --kante: #000000; }
+  html.app:has(#s-jetzt.knapp):not([data-vorn="0"]) { --kante: #b8142a; }
+  html.app[data-vorn="2"], html.app:has(dialog[open]) { --kante: #000000; }
   .app .glut::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(var(--oben) + 72px);
     background: linear-gradient(#cf2a2b calc(var(--oben) - 4px), transparent);
     -webkit-mask-image: radial-gradient(ellipse 52cqw calc(var(--oben) + 72px) at 63.5% 0, transparent 35%, #000); mask-image: radial-gradient(ellipse 52cqw calc(var(--oben) + 72px) at 63.5% 0, transparent 35%, #000); }
@@ -386,7 +386,7 @@ function zurSeite(i, sanft = true) {
   seiteMerken(i);
 }
 function seiteMerken(i) {
-  document.documentElement.dataset.seite = i;      // Farbe hinter der Statusleiste
+  document.documentElement.dataset.vorn = i;      // Farbe hinter der Statusleiste; nicht "seite", sonst fängt <html> jeden Klick ab
   const vorher = seite;
   seite = i;
   document.querySelectorAll("#tabs button").forEach((p, j) => j === i ? p.setAttribute("aria-current", "page") : p.removeAttribute("aria-current"));
