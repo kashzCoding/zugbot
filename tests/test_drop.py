@@ -163,3 +163,21 @@ def test_wochen_ohne_luecken():
         [("23.11.", 150, 40, 6, False), ("30.11.", 0, 0, 0, False), ("7.12.", 80, 20, 3, True)]
     assert (s["gesamt"]["minuten"], s["gesamt"]["warten_min"], s["gesamt"]["anschluesse"]) == (290, 60, "3 von 3")
     assert s["woche"]["minuten"] == 100 and s["woche"]["tage"][0]["verspaetung"] == 3
+
+
+# ------------------------------------------------------------ Freier Tag
+def test_naechster_unitag_nach_der_weihnachtspause():
+    u = web.naechster_unitag(date(2026, 12, 19), {})
+    assert (u["tage"], u["kurz"], u["tag"], u["beginn"], u["campus"]) == (23, "Mo", "11. Januar", "08:00", "Stadtmitte")
+    assert u["titel"]
+
+
+def test_naechster_unitag_beachtet_eigene_zeiten():
+    w = {"anpassungen": {"2026-12-22": {"an": "10:00", "campus": "lichtwiese"}}}
+    u = web.naechster_unitag(date(2026, 12, 19), w)
+    assert (u["tage"], u["beginn"], u["titel"]) == (3, "10:00", "")
+
+
+def test_kein_unitag_bekannt(monkeypatch):
+    monkeypatch.setattr(web.wuensche, "tag", lambda d, w: type("T", (), {"frei": True, "termine": []})())
+    assert web.naechster_unitag(date(2026, 12, 19), {}) is None

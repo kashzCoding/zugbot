@@ -92,6 +92,7 @@
     height: .88em; margin: clamp(6px, 3.5dvh, 34px) 0 0 -.035em; white-space: nowrap; align-items: center;
     -webkit-mask-image: linear-gradient(#000 35%, rgba(0,0,0,.28)); mask-image: linear-gradient(#000 35%, rgba(0,0,0,.28)); }
   .zahl.z4 { --zg: min(184px, 47cqw, 28dvh); } .zahl.z5 { --zg: min(142px, 36cqw, 26dvh); }
+  .zahl.wort { --zg: min(184px, 28dvh, 88cqw / var(--breite)); }
   .ziffer { display: inline-grid; }
   .ziffer > span { grid-area: 1 / 1; }
   .ziffer .neu { animation: zifferrein .3s var(--raus) both; }
@@ -130,10 +131,6 @@
   .mehr { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; border-top: 1px solid var(--linie); font-size: var(--gr16); }
   .mehr svg { color: var(--grau); }
   .hinweis { font-size: var(--gr14); line-height: 1.4; background: var(--kachel); border-radius: 16px; padding: 10px 16px; }
-  .ruhig-titel { font-size: var(--gr34); line-height: 1.12; font-weight: 500; letter-spacing: -.03em; text-wrap: balance; }
-  .ruhig-block { margin-top: auto; display: grid; gap: 12px; justify-items: start; }
-  .ruhig-block p:not(.ruhig-titel) { color: #d0d0ce; max-width: 34ch; text-wrap: pretty; }
-  .ruhig-block .knopf { margin-top: 8px; }
 
   /* ---------- Abfahrt ---------- */
   .titel { font-size: var(--gr30); line-height: 1.15; font-weight: 500; letter-spacing: -.02em; }
@@ -297,9 +294,23 @@
     .zeile:not(.deiner):not(.weg):hover { background: #101010; } .pille:not([aria-pressed="true"]):hover, .chip:not([aria-pressed="true"]):not(.fest):hover { background: #2a2a2a; }
     .knopf:not(:disabled):hover { background: #fff; } .knopf.dunkel:hover { background: #222; } .tabs button:hover { color: var(--weiss); }
   }
+  /* Als App legt iOS einen Schleier hinter die Statusleiste, in der Farbe des Seitengrunds
+     (im Stromsparmodus fast deckend). Damit oben kein schwarzer Balken steht, hat der Grund
+     dort das Rot des Verlaufs, und der Verlauf beginnt im selben Rot. */
+  html.app { --kante: #cf2a2b; }
+  html.app, html.app body { background: var(--kante); }
+  html.app .pager { background: var(--schwarz); }
+  html.app:has(#s-jetzt.knapp):not([data-seite="0"]) { --kante: #b8142a; }
+  html.app[data-seite="2"], html.app:has(dialog[open]) { --kante: #000000; }
+  .app .glut::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(var(--oben) + 72px);
+    background: linear-gradient(#cf2a2b calc(var(--oben) - 4px), transparent);
+    -webkit-mask-image: radial-gradient(ellipse 52cqw calc(var(--oben) + 72px) at 63.5% 0, transparent 35%, #000); mask-image: radial-gradient(ellipse 52cqw calc(var(--oben) + 72px) at 63.5% 0, transparent 35%, #000); }
+  .app .blatt { padding-top: calc(var(--oben) + 26px); }       /* unter dem Schleier bleiben */
+  .app .knapp .glut::before { background: linear-gradient(#b8142a calc(var(--oben) - 4px), transparent); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   @media (forced-colors: active) { .punkte i, .saeulen i, .strecke .zug, .strecke .hier { forced-color-adjust: none; } }
 </style>
+<script>if (navigator.standalone) document.documentElement.classList.add("app");</script>
 </head>
 <body>
 <div class="ziehen" id="ziehen" aria-hidden="true"></div>
@@ -375,6 +386,7 @@ function zurSeite(i, sanft = true) {
   seiteMerken(i);
 }
 function seiteMerken(i) {
+  document.documentElement.dataset.seite = i;      // Farbe hinter der Statusleiste
   const vorher = seite;
   seite = i;
   document.querySelectorAll("#tabs button").forEach((p, j) => j === i ? p.setAttribute("aria-current", "page") : p.removeAttribute("aria-current"));
@@ -421,12 +433,15 @@ function wo(k) {
 }
 const abGleis = x => x.gleis && x.art !== "tram" ? `${x.ab} ab Gleis ${x.gleis}` : `${x.ab} ab ${x.von}`;
 
-function zahlSetzen(text) {
+/* Auch für ein Wort ("Frei", "Offline"): dann so groß, dass es in die Breite passt. */
+function zahlSetzen(text, wort = false) {
   const el = $("zahl"), alt = el.dataset.wert || "";
   el.hidden = !text;
   if (text === alt) return;
   el.dataset.wert = text;
-  el.className = `zahl z${text.length}`;
+  el.className = wort ? "zahl wort" : `zahl z${text.length}`;
+  el.style.setProperty("--breite", text.length * .5);
+  if (wort) { el.innerHTML = `<span>${esc(text)}</span>`; return; }     // am Stück, sonst stimmen die Abstände nicht
   const rollt = alt && alt.length === text.length && !ruhig();
   el.innerHTML = [...text].map((z, i) => rollt && z !== alt[i] ?
     `<span class="ziffer"><span class="alt">${alt[i]}</span><span class="neu">${z}</span></span>` : `<span class="ziffer"><span>${z}</span></span>`).join("");
@@ -467,14 +482,26 @@ function jetztSeite(d) {
   const mehr = `<button type="button" class="mehr" data-mehr aria-haspopup="dialog"><span>Mehr zur Fahrt</span>${PFEIL}</button>`;
   const da = k.stapel && k.stapel.length ? wo(k) : null;
   if (!da || da.art === "da") {
-    blatt.classList.remove("knapp"); zahlSetzen(""); glut(300);
+    blatt.classList.remove("knapp"); glut(300);
     const offeneRueck = k.leer === "Rückfahrt noch offen", an = angekommen(d);
-    const titel = da ? "Angekommen" : offeneRueck ? "Wann fährst du zurück?" : k.leer || "Noch kein Plan";
+    // Frei oder fertig: statt Leere die Tage bis zur nächsten Uni
+    const frei = !da && !offeneRueck && (k.leer === "Heute frei" || k.leer === "Für heute erledigt"), uni = frei && d.naechste_uni;
+    if (uni) {
+      const tage = `${uni.tage === 1 ? "Tag" : "Tage"}, dann wieder Uni.`;
+      zahlSetzen(String(uni.tage));
+      $("j-titel").textContent = `${k.leer}. ${uni.tage} ${tage}`;
+      setzen($("j-text"), `<p class="j-wort" aria-hidden="true">${tage}</p><p class="j-satz">${esc(k.leer)}. ${uni.titel ? `Los geht es mit ${esc(uni.titel)}.` : "Für den Tag hast du eigene Zeiten eingetragen."}</p>`);
+      setzen($("j-fuss"), `${st}<div class="kacheln">${kachel("Nächste Uni", uni.kurz, uni.tag, "hell gross")}${kachel("Beginn", uni.beginn)}${kachel("Campus", uni.campus || "eigener Ort")}</div>
+        ${an.map(ankunftZeile).join("")}${k.leer === "Heute frei" ? `<button type="button" class="mehr" data-aendern="${esc(d.tage[0].datum)}" data-schritt="1" aria-haspopup="dialog"><span>Heute trotzdem fahren</span>${PFEIL}</button>` : ""}${(d.meldungen || []).length ? mehr.replace("Mehr zur Fahrt", "Meldungen heute") : ""}`);
+      passen();
+      return;
+    }
+    zahlSetzen(da ? "Da" : offeneRueck ? "Zurück?" : frei ? "Frei" : "Moment", true);
+    const titel = da ? "Angekommen" : offeneRueck ? "Wann fährst du?" : k.leer || "Noch kein Plan";
     const satz = da ? `Seit ${k.an} in ${k.zu_hause ? "Gelnhausen" : k.ziel_kurz}.` : offeneRueck ? "Such dir einen Zug aus, dann überwache ich ihn." : k.zeile || "";
-    $("j-titel").textContent = titel;
-    setzen($("j-text"), "");
-    setzen($("j-fuss"), `<div class="ruhig-block"><p class="ruhig-titel">${esc(titel)}</p>${satz ? `<p>${esc(satz)}</p>` : ""}
-      ${offeneRueck ? `<button type="button" class="knopf" data-zuliste="rueck">Zug aussuchen</button>` : ""}</div>${an.map(ankunftZeile).join("")}${st}${(d.meldungen || []).length ? mehr.replace("Mehr zur Fahrt", "Meldungen heute") : ""}`);
+    $("j-titel").textContent = offeneRueck ? "Wann fährst du zurück?" : titel;
+    setzen($("j-text"), `<p class="j-wort" aria-hidden="true">${esc(titel)}${/[?.]$/.test(titel) ? "" : "."}</p>${satz ? `<p class="j-satz">${esc(satz)}</p>` : ""}`);
+    setzen($("j-fuss"), `${offeneRueck ? `<button type="button" class="knopf breit" data-zuliste="rueck">Zug aussuchen</button>` : ""}${an.map(ankunftZeile).join("")}${st}${(d.meldungen || []).length ? mehr.replace("Mehr zur Fahrt", "Meldungen heute") : ""}`);
     passen();
     return;
   }
@@ -738,7 +765,7 @@ addEventListener("pagehide", abschicken);
 let zeitraum = "woche";
 function wocheSeite(d) {
   const s = d.statistik || {leer: true}, el = $("woche");
-  const ruhe = (titel, text) => `<div style="margin-top:24px"><p class="ruhig-titel" style="font-size:22px">${esc(titel)}</p>${text ? `<p class="klein" style="margin-top:8px">${esc(text)}</p>` : ""}</div>`;
+  const ruhe = (titel, text) => `<div style="margin-top:24px"><p class="j-wort">${esc(titel)}</p>${text ? `<p class="klein" style="margin-top:8px">${esc(text)}</p>` : ""}</div>`;
   if (s.fehler) { setzen(el, ruhe("Gerade nicht lesbar", "Ich versuche es beim nächsten Laden wieder.")); return; }
   if (s.leer) { setzen(el, ruhe("Ab der ersten Fahrt siehst du hier deine Woche.")); return; }
   const semester = zeitraum === "semester", w = semester ? s.gesamt : s.woche;
@@ -1064,8 +1091,9 @@ function offlineZeigen(art) {
   const [titel, text] = art === "handy" ? ["Dein Handy ist offline", "Sobald du wieder Netz hast, lade ich deine Fahrt."]
     : art === "pi" ? ["Der Pi antwortet nicht", "Vielleicht ist er aus oder hat kein WLAN. Ich versuche es jede Minute wieder."]
     : ["Der Pi meldet einen Fehler", "Er läuft, kann die Daten aber gerade nicht liefern."];
-  glut(300); zahlSetzen(""); setzen($("j-text"), ""); $("j-titel").textContent = titel;
-  setzen($("j-fuss"), `<div class="ruhig-block"><p class="ruhig-titel">${titel}</p><p>${text}</p><button type="button" class="knopf" data-neuladen>Erneut laden</button></div>`);
+  glut(300); zahlSetzen(art === "fehler" ? "Fehler" : "Offline", true); $("j-titel").textContent = titel;
+  setzen($("j-text"), `<p class="j-wort" aria-hidden="true">${titel}.</p><p class="j-satz">${text}</p>`);
+  setzen($("j-fuss"), `<button type="button" class="knopf breit" data-neuladen>Erneut laden</button>`);
   setzen($("abfahrt"), `<h1 class="titel">Abfahrt</h1><div class="leerzeile"><p>${titel}. ${text}</p><button type="button" class="knopf schmal" data-neuladen>Erneut laden</button></div>`);
   setzen($("woche"), `<p class="leerzeile">${titel}.</p>`);
 }
@@ -1105,7 +1133,7 @@ async function laden() {
 }
 $("datum").textContent = new Date().toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"});
 glut(300);
-setzen($("j-fuss"), `<div class="ruhig-block"><p class="ruhig-titel">Lade deine Fahrt …</p></div>`);
+setzen($("j-text"), `<p class="j-wort">Lade deine Fahrt …</p>`);
 zurSeite(1, false);
 laden();
 // Restzeit selbst mitzählen, ohne den Pi zu fragen

@@ -759,6 +759,22 @@ def seite_mit_version() -> tuple[str, bytes]:
     return version, roh.replace(b"%%SEITEN_VERSION%%", version.encode())
 
 
+UNITAG_SUCHE_TAGE = 120      # reicht über jede Pause, auch die Semesterferien bis zum neuen Plan
+
+
+def naechster_unitag(heute, w: dict) -> Optional[dict]:
+    """Der nächste Tag mit Uni nach heute (eigene Zeiten zählen mit), None = keiner bekannt."""
+    for i in range(1, UNITAG_SUCHE_TAGE + 1):
+        d = heute + timedelta(days=i)
+        t = wuensche.tag(d, w)
+        if not t.frei and t.termine:
+            return {"datum": d.isoformat(), "tage": i, "kurz": stundenplan.WOCHENTAGE_LANG[d.weekday()][:2],
+                    "tag": f"{d.day}. {MONATE[d.month - 1]}", "beginn": f"{t.erster.von:%H:%M}",
+                    "campus": texte.campus_name(t.campus) if t.campus else "",
+                    "titel": "" if t.erster.titel == "Eigene Zeit" else t.erster.titel}
+    return None
+
+
 def dashboard_daten(offen: frozenset = frozenset()) -> dict:
     e = config.einstellungen()
     regeln = Regeln.aus_einstellungen(e)
@@ -816,6 +832,8 @@ def dashboard_daten(offen: frozenset = frozenset()) -> dict:
         "stand_iso": ((p_heute or {}).get("geprueft") or {}).get(kopf.get("r")) or status.get("takt_um") or "",
         "aktualisiert": datetime.fromisoformat(status["takt_um"]).strftime("%H:%M") if status.get("takt_um") else "",
         "kopf": kopf,
+        # nur wenn "Jetzt" keine Fahrt zeigt: wann es weitergeht
+        "naechste_uni": naechster_unitag(heute, w) if "leer" in kopf else None,
         "meldungen": [{"um": m["um"][11:16], "titel": m["titel"], "text": m["text"], "prio": m.get("prio", "")}
                       for m in reversed(ntfy.meldungen()) if m["um"][:10] == heute.isoformat()][:12],
         "tage": tage,

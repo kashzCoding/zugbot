@@ -83,6 +83,10 @@ ist immer ein Wort oder eine Zahl dabei („+2“, „fällt aus“, „neu“).
   weiter unten wären Datum und „live“ nicht lesbar. Wer den Verlauf ändert, muss den
   Kontrast an den Textstellen neu rechnen (Text 4,5:1, die große Zahl 3:1), mit und
   ohne iPhone-Notch.
+- **Als App vom Home-Bildschirm** (`html.app`, erkannt über `navigator.standalone`) legt iOS
+  einen Schleier hinter die Statusleiste, in der Hintergrundfarbe der Seite. Bei Schwarz war
+  das ein dunkler Balken über dem Verlauf. Deshalb ist der Grund dort rot (`--kante`), auf
+  „Woche“ und bei offenem Blatt schwarz, und der Kopf steht 14px tiefer.
 - Der Live-Punkt ist deshalb weiß mit rotem Rand: Rot auf Rot sieht man nicht.
 
 ### Typografie
@@ -124,8 +128,11 @@ Immer die nächste oder laufende Fahrt (`jetztFahrt`). Ist heute alles erledigt,
   Verlauf, Umstieg in Rot auf Weiß, „Falls verpasst“ und **„Plan B merken“**. Den
   gemerkten Zug nimmt der Bot von selbst, sobald der Anschluss weg ist.
 - **Ausfall:** gleicher Verlauf, mein Vorschlag in den Kacheln und „Zug wählen“.
-- **Ruhig:** „Wann fährst du zurück?“, „Für heute erledigt“, „Heute frei“. Nach der
-  Ankunft mit „Nicht gefahren“ für die Statistik.
+- **Frei oder fertig:** Die große Zahl zählt die Tage bis zur nächsten Uni
+  (`naechste_uni`), die Kacheln zeigen Tag, Beginn und Campus. Vorher stand dort nur
+  „Heute frei“ auf fast leerem Bildschirm, in der Weihnachtspause wochenlang.
+- **Ohne Zahl** steht dort ein Wort („Zurück?“, „Da“, „Offline“), `zahlSetzen(text, true)`.
+- Nach der Ankunft „Nicht gefahren“ für die Statistik.
 
 ### 4.2 Blatt „Mehr zur Fahrt“ (`#mehr`, `mehrZeichnen`)
 Ein `<dialog>` von unten: Ersatzzüge („Nehme ich“), Verbindungen als Chips, Zeitstrahl
@@ -221,6 +228,7 @@ HTTP 4xx und `{"fehler": "Text für den Nutzer"}`.
                         "kachel","kachel_titel":"GLEIS|LINIE","plus","knapp",
                         "plus_min","ausfall","umstieg_min","gleis","gleis_an","gleis_alt","richtung"}]
             /* oder leer: */ "leer": "Heute frei", "zeile": "Morgen 06:37 ab Gelnhausen" },
+  "naechste_uni": {"datum","tage": 23,"kurz": "Mo","tag": "11. Januar","beginn": "08:00","campus","titel"} /* nur wenn kopf leer ist, sonst null */,
   "statistik": {"leer": false, "semester": "31 h 11", "semester_km": "1.433 km", "seit": "15.12.",
                 "heute": "1 h 42", "serie": 6,
                 "woche": {"gesamt","zug","warten","verspaetung": 32,"anschluesse": "18 von 18","km",
